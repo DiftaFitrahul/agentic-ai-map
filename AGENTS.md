@@ -1,3 +1,36 @@
+# MapidAgenticAi
+
+A chat agent that builds web pages. Next.js, Mastra, Postgres.
+
+## Commands
+
+- `npm run check`: types, lint and tests. Run it after every change. It must pass.
+- `npm run test:e2e`: browser tests. Run it when the chat or publishing flow changes.
+- `npm run db:generate`, then `npm run db:migrate`: after editing a `*.table.ts` file.
+
+## Where code goes
+
+- `src/app`: routes only. No business logic.
+- `src/features/<name>`: one folder per feature. Others import only its `index.ts` (safe in the
+  browser) or `server.ts` (server only).
+- `src/mastra`: agents and tools. Tools call features. They hold no SQL.
+- `src/shared`: used by two or more features. Imports nothing from the folders above.
+
+## Rules
+
+- Validate every outside input with Zod: requests, forms, tool input, environment.
+- The user id comes from the session, never from a request body or a tool input.
+- Every query on user data filters by `userId` in the same statement.
+- Actions that publish, delete, send or pay need `requireApproval: true`.
+- A bug fix starts with a failing test.
+
+## Never
+
+- Use `any`, or silence a lint rule to make a check pass.
+- Add `allow-same-origin` to anything that shows AI-written HTML.
+- Edit files in `drizzle/` by hand, or change a migration that was already deployed.
+- Add a dependency without asking.
+
 <!-- BEGIN:nextjs-agent-rules -->
 
 ## This is NOT the Next.js you know
