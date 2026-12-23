@@ -1,6 +1,11 @@
 const MAX_TITLE = 41;
-type ChatPhase = 
+type ChatStatus = 
     "ready" | "submitted" | "streaming" | "error" 
+type ChatPhase = 
+    | {kind: "idle"}
+    | {kind: "thinking"}
+    | {kind: "streaming"}
+    | {kind: "failed"; message: string};
 
 export function deriveTitle(s: string): string{
 
@@ -18,7 +23,7 @@ export function deriveTitle(s: string): string{
     
 }
 
-export function toPhase(status: ChatPhase, error?: Error): object{
+export function toPhase(status: ChatStatus, error?: Error): ChatPhase{
     switch(status){
         case "ready": return {kind: "idle"};
         case "submitted": return {kind: "thinking"};
