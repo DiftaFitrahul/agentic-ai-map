@@ -38,9 +38,10 @@ export async function nameChatOnce(userId: string, chatId: string, text: string)
     .where(and(eq(chat.id, chatId), eq(chat.userId, userId), eq(chat.title, UNTITLED)));
 }
 
-export async function deleteChat(userId: string, chatId: string) {
-  const result = await db
+export async function deleteChat(userId: string, chatId: string): Promise<boolean> {
+  const deletedChat = await db
     .delete(chat)
     .where(and(eq(chat.id, chatId), eq(chat.userId, userId)))
     .returning({ id: chat.id });
+  return deletedChat.length === 1;
 }

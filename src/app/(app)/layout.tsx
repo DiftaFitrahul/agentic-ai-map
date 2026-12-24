@@ -1,8 +1,8 @@
-import Link from "next/link";
 import { Suspense } from "react";
 import { createChatAction, listChats } from "@/features/chat/server";
 import { requireUser } from "@/shared/auth/server";
 import { SignOutButton } from "@/features/account";
+import { ChatListItem } from "@/features/chat";
 
 export default function AppLayout({ children }: LayoutProps<"/">) {
   return (
@@ -26,11 +26,7 @@ async function ChatList() {
   return (
     <ul className="space-y-1">
       {chats.map((chat) => (
-        <li key={chat.id}>
-          <Link href={`/c/${chat.id}`} className="block truncate rounded px-2 py-1">
-            {chat.title}
-          </Link>
-        </li>
+        <ChatListItem key={chat.id} chat={chat} />
       ))}
     </ul>
   );
