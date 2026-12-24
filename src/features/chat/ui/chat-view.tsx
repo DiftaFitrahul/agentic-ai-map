@@ -1,6 +1,7 @@
 "use client";
 
 import { useChat } from "@ai-sdk/react";
+import { useRouter } from "next/navigation";
 import { DefaultChatTransport, type UIMessage } from "ai";
 import { useState } from "react";
 import { toPhase } from "../chat.logic";
@@ -19,10 +20,12 @@ const transport = new DefaultChatTransport({
 });
 
 export function ChatView(props: { chatId: string; initialMessages: UIMessage[] }) {
+  const router = useRouter();
   const { messages, sendMessage, status, error, stop, regenerate } = useChat({
     id: props.chatId,
     messages: props.initialMessages,
     transport,
+    onFinish: () => router.refresh(),
   });
   const { ref: logRef, onScroll } = useStickToBottom(messages);
   const phase = toPhase(status, error);
