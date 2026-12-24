@@ -37,3 +37,10 @@ export async function nameChatOnce(userId: string, chatId: string, text: string)
     .set({ title: deriveTitle(text) })
     .where(and(eq(chat.id, chatId), eq(chat.userId, userId), eq(chat.title, UNTITLED)));
 }
+
+export async function deleteChat(userId: string, chatId: string) {
+  const result = await db
+    .delete(chat)
+    .where(and(eq(chat.id, chatId), eq(chat.userId, userId)))
+    .returning({ id: chat.id });
+}

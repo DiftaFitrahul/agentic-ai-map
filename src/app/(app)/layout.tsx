@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { createChatAction, listChats } from "@/features/chat/server";
 import { requireUser } from "@/shared/auth/server";
+import { SignOutButton } from "@/features/account";
 
 export default function AppLayout({ children }: LayoutProps<"/">) {
   return (
@@ -13,6 +14,7 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
         <Suspense fallback={<p className="text-neutral-500">Loading…</p>}>
           <ChatList />
         </Suspense>
+        <SignOutButton />
       </nav>
       <main className="min-w-0">{children}</main>
     </div>

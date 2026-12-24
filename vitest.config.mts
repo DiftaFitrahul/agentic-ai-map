@@ -11,5 +11,16 @@ export default defineConfig({
       "server-only": path("./tests/empty.ts"),
     },
   },
-  test: { include: ["src/**/*.test.ts"] },
+  test: {
+    include: ["src/**/*.test.ts"],
+    globalSetup: ["./tests/setup-db.ts"],
+    env: {
+      DATABASE_URL:
+        process.env.TEST_DATABASE_URL ?? "postgresql://app:app@localhost:5432/rexma_agentic_test",
+      BETTER_AUTH_URL: "http://localhost:3000",
+      BETTER_AUTH_SECRET: "only-for-tests-only-for-tests-only-for-tests",
+      MODEL_CHAT: "fake",
+    },
+    fileParallelism: false, // the files share one database
+  },
 });

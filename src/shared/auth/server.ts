@@ -17,13 +17,15 @@ export const auth = betterAuth({
   plugins: [nextCookies()], // must stay last
 });
 
-/** The signed-in user, or null. 'cache' means one lookup per request */
-export const getUser = cache(async () => {
+export type CurrentUser = { id: string; name: string; email: string };
+
+export const getUser = cache(async (): Promise<CurrentUser | null> => {
   const session = await auth.api.getSession({ headers: await headers() });
-  return session?.user ?? null;
+  if (!session) return null;
+  const { id, name, email } = session.user;
+  return { id, name, email };
 });
 
-/** For pages and actions: sends visitors to the login page. */
-export async function requireUser() {
+export async function requireUser(): Promise<CurrentUser> {
   return (await getUser()) ?? redirect("/login");
 }
