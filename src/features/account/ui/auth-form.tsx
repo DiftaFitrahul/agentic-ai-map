@@ -25,7 +25,7 @@ export function AuthForm() {
       setPending(false);
       return;
     }
-    router.push("/");
+    router.replace("/"); // replace, not push: Back must not return to the login form
     router.refresh(); // drop anything rendered while signed out
   }
   return (
