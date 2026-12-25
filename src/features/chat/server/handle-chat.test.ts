@@ -1,6 +1,8 @@
 import type { UIMessageChunk } from "ai";
 import { beforeEach, expect, it, vi } from "vitest";
 import { servePublished } from "@/features/builder/server";
+import { takeMessage } from "@/features/usage/server";
+import { env } from "@/shared/env";
 import { createTestUser } from "@/shared/testing/db";
 
 const signedIn = vi.hoisted(() => ({ user: null as { id: string } | null }));
@@ -94,4 +96,21 @@ it("refuses an approval sent by another user", async () => {
   const theirChat = await createChat(signedIn.user.id);
   expect((await approve(theirChat, approvalId)).status).toBe(409);
   expect(await publicStatus(pageId)).toBe(404);
+});
+
+it("refuses an approval sent from another of the user's chats", async () => {
+  const { pageId, approvalId } = await waitingForApproval();
+  const otherChat = await createChat(signedIn.user!.id);
+  expect((await approve(otherChat, approvalId)).status).toBe(409);
+  expect(await publicStatus(pageId)).toBe(404);
+});
+
+it("refuses messages over the daily limit without saving them", async () => {
+  const userId = signedIn.user!.id;
+  const chatId = await createChat(userId);
+  for (let i = 0; i < env.DAILY_MESSAGE_LIMIT; i++)
+    await takeMessage(userId, env.DAILY_MESSAGE_LIMIT);
+
+  expect((await send(chatId)).status).toBe(429);
+  expect(await loadHistory(userId, chatId)).toEqual([]);
 });

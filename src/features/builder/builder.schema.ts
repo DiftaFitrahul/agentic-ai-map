@@ -11,6 +11,6 @@ export const newPageSchema = z.object({
 
 export const createdPageSchema = z.object({ pageId: z.string(), title: z.string() });
 export const publishPageSchema = z.object({
-  pageId: z.string().describe("The id returned by createdPage"),
+  pageId: z.string().describe("The id returned by createPage"),
 });
 export const publishedPageSchema = z.object({ url: z.string() });

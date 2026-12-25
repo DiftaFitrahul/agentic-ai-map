@@ -1,6 +1,6 @@
 import "server-only";
 import { handleChatStream } from "@mastra/ai-sdk";
-import { createUIMessageStreamResponse, UIMessage } from "ai";
+import { createUIMessageStreamResponse, type UIMessage } from "ai";
 import { takeMessage } from "@/features/usage/server";
 import { mastra } from "@/mastra";
 import { createAgentContext } from "@/mastra/context";

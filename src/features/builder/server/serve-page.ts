@@ -1,8 +1,8 @@
+import "server-only";
 /**
  * AI-written HTML is untrusted code. `sandbox` without `allow-same-origin` gives it an
  * origin of its own, so its scripts run but cannot use our cookies, storage or API.
  */
-
 import { getUser } from "@/shared/auth/server";
 import { findOwnedPage, findPublishedPage } from "./page.repo";
 

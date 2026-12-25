@@ -34,3 +34,13 @@ it("runs AI-written HTML in its own origin", async () => {
   expect(policy).toContain("sandbox allow-scripts;");
   expect(policy).not.toContain("allow-same-origin");
 });
+
+it("serves a page publicly only once it is published, still sandboxed", async () => {
+  const { pageId } = await createPage(signedIn.user!.id, draft);
+  expect((await servePublished(pageId)).status).toBe(404);
+
+  expect(await publishPage(signedIn.user!.id, pageId)).toBe(true);
+  const response = await servePublished(pageId);
+  expect(response.status).toBe(200);
+  expect(response.headers.get("content-security-policy")).toContain("sandbox allow-scripts;");
+});

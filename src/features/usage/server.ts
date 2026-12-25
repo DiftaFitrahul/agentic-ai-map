@@ -1,6 +1,7 @@
+import "server-only";
 import { db } from "@/shared/db";
 import { dailyUsage } from "./usage.table";
-import { and, eq, lt, sql } from "drizzle-orm";
+import { lt, sql } from "drizzle-orm";
 
 export async function takeMessage(userId: string, limit: number): Promise<boolean> {
   if (limit < 1) return false;
@@ -12,7 +13,7 @@ export async function takeMessage(userId: string, limit: number): Promise<boolea
     .onConflictDoUpdate({
       target: [dailyUsage.userId, dailyUsage.day],
       set: { messages: sql`${dailyUsage.messages} + 1` },
-      setWhere: lt(dailyUsage?.messages, limit),
+      setWhere: lt(dailyUsage.messages, limit),
     })
     .returning({ messages: dailyUsage.messages });
 
