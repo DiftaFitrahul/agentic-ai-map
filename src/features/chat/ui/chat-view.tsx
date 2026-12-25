@@ -2,31 +2,49 @@
 
 import { useChat } from "@ai-sdk/react";
 import { useRouter } from "next/navigation";
-import { DefaultChatTransport, type UIMessage } from "ai";
+import {
+  DefaultChatTransport,
+  isToolUIPart,
+  lastAssistantMessageIsCompleteWithApprovalResponses,
+  type UIMessage,
+} from "ai";
 import { useState } from "react";
 import { toPhase } from "../chat.logic";
 import { messageTextSchema, type ChatRequest } from "../chat.schema";
+import { ToolPart } from "./tool-part";
 import { useStickToBottom } from "./use-stick-to-bottom";
+
+/** Send only what is new. The server never trusts history from the browser. */
+function toRequest(chatId: string, messages: UIMessage[]): ChatRequest {
+  const last = messages.at(-1);
+  const messageId = last?.id ?? "";
+  const answered = last?.parts
+    .filter(isToolUIPart)
+    .findLast((p) => p.state === "approval-responded");
+
+  if (last?.role === "assistant" && answered?.state === "approval-responded") {
+    const { id: approvalId, approved } = answered.approval;
+    return { kind: "approval", chatId, messageId, approvalId, approved };
+  }
+  const text = last?.parts.map((p) => (p.type === "text" ? p.text : "")).join("") ?? "";
+  return { kind: "message", chatId, messageId, text };
+}
 
 const transport = new DefaultChatTransport({
   api: "/api/chat",
-  // Send only what is new. The server never trusts history from the browser.
-  prepareSendMessagesRequest({ id, messages }) {
-    const last = messages.at(-1);
-    const text = last?.parts.map((p) => (p.type === "text" ? p.text : "")).join("");
-    const body: ChatRequest = { chatId: id, messageId: last?.id ?? "", text: text ?? "" };
-    return { body };
-  },
+  prepareSendMessagesRequest: ({ id, messages }) => ({ body: toRequest(id, messages) }),
 });
 
 export function ChatView(props: { chatId: string; initialMessages: UIMessage[] }) {
   const router = useRouter();
-  const { messages, sendMessage, status, error, stop, regenerate } = useChat({
-    id: props.chatId,
-    messages: props.initialMessages,
-    transport,
-    onFinish: () => router.refresh(),
-  });
+  const { messages, sendMessage, addToolApprovalResponse, status, error, stop, regenerate } =
+    useChat({
+      id: props.chatId,
+      messages: props.initialMessages,
+      transport,
+      sendAutomaticallyWhen: lastAssistantMessageIsCompleteWithApprovalResponses,
+      onFinish: () => router.refresh(), // the sidebar title may have changed
+    });
   const { ref: logRef, onScroll } = useStickToBottom(messages);
   const phase = toPhase(status, error);
   const busy = phase.kind === "thinking" || phase.kind === "streaming";
@@ -41,7 +59,12 @@ export function ChatView(props: { chatId: string; initialMessages: UIMessage[] }
         className="flex-1 space-y-4 overflow-y-auto"
       >
         {messages.map((message) => (
-          <Message key={message.id} message={message} />
+          <Message
+            key={message.id}
+            message={message}
+            busy={busy}
+            onApproval={(id, approved) => void addToolApprovalResponse({ id, approved })}
+          />
         ))}
         {phase.kind === "thinking" && <p className="text-neutral-500">Thinking…</p>}
         {phase.kind === "failed" && (
@@ -58,24 +81,32 @@ export function ChatView(props: { chatId: string; initialMessages: UIMessage[] }
   );
 }
 
-function Message({ message }: { message: UIMessage }) {
-  const mine = message.role === "user";
+function Message(props: {
+  message: UIMessage;
+  busy: boolean;
+  onApproval(approvalId: string, approved: boolean): void;
+}) {
+  const mine = props.message.role === "user";
   return (
     <article
       aria-label={mine ? "You" : "Assistant"}
       className={
         mine
           ? "ml-auto w-fit max-w-[80%] rounded-xl bg-neutral-200 px-3 py-2 dark:bg-neutral-800"
-          : ""
+          : "space-y-3"
       }
     >
-      {message.parts.map((part, i) =>
-        part.type === "text" ? (
-          <p key={i} className="whitespace-pre-wrap">
-            {part.text}
-          </p>
-        ) : null,
-      )}
+      {props.message.parts.map((part, i) => {
+        if (part.type === "text") {
+          return (
+            <p key={i} className="whitespace-pre-wrap">
+              {part.text}
+            </p>
+          );
+        }
+        if (!isToolUIPart(part)) return null;
+        return <ToolPart key={i} part={part} busy={props.busy} onApproval={props.onApproval} />;
+      })}
     </article>
   );
 }

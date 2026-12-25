@@ -1,6 +1,6 @@
 import "server-only";
 import { toAISdkMessages } from "@mastra/ai-sdk/ui";
-import type { UIMessage } from "ai";
+import { isToolUIPart, type UIMessage } from "ai";
 import { mastra } from "@/mastra";
 
 /** Check that the user owns the chat BEFORE calling this. */
@@ -16,4 +16,12 @@ export async function deleteHistory(chatId: string) {
   const memory = await mastra.getAgentById("assistant").getMemory();
   if (!(await memory?.getThreadById({ threadId: chatId }))) return;
   await memory?.deleteThread(chatId);
+}
+
+/** True only while this exact question is still open in this exact chat. */
+export async function isWaitingApproval(userId: string, chatId: string, approvalId: string) {
+  const history = await loadHistory(userId, chatId);
+  return history
+    .flatMap((message) => message.parts.filter(isToolUIPart))
+    .some((part) => part.state === "approval-requested" && part.approval.id === approvalId);
 }

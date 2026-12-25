@@ -1,4 +1,6 @@
+import type { UIMessageChunk } from "ai";
 import { beforeEach, expect, it, vi } from "vitest";
+import { servePublished } from "@/features/builder/server";
 import { createTestUser } from "@/shared/testing/db";
 
 const signedIn = vi.hoisted(() => ({ user: null as { id: string } | null }));
@@ -8,10 +10,35 @@ import { createChat, listChats } from "./chat.repo";
 import { handleChat } from "./handle-chat";
 import { loadHistory } from "./history";
 
-function send(chatId: string, text = "hello") {
-  const body = JSON.stringify({ chatId, messageId: crypto.randomUUID(), text });
-  return handleChat(new Request("http://test/api/chat", { method: "POST", body }));
+const post = (body: object) =>
+  handleChat(new Request("http://test/api/chat", { method: "POST", body: JSON.stringify(body) }));
+
+const send = (chatId: string, text = "hello") =>
+  post({ kind: "message", chatId, messageId: crypto.randomUUID(), text });
+
+const approve = (chatId: string, approvalId: string, approved = true) =>
+  post({ kind: "approval", chatId, messageId: "m1", approvalId, approved });
+
+/** Reads the whole stream, like a browser would. */
+async function readChunks(response: Response): Promise<UIMessageChunk[]> {
+  const lines = (await response.text()).split("\n");
+  return lines
+    .filter((line) => line.startsWith("data: {"))
+    .map((line) => JSON.parse(line.slice(6)));
 }
+
+/** Builds a page, asks to publish it, and stops at the approval. */
+async function waitingForApproval() {
+  const chatId = await createChat(signedIn.user!.id);
+  await readChunks(await send(chatId, "make a website"));
+  const chunks = await readChunks(await send(chatId, "publish it"));
+  const request = chunks.find((c) => c.type === "tool-approval-request");
+  const call = chunks.find((c) => c.type === "tool-input-available");
+  const { pageId } = call?.input as { pageId: string };
+  return { chatId, pageId, approvalId: request!.approvalId };
+}
+
+const publicStatus = async (pageId: string) => (await servePublished(pageId)).status;
 
 beforeEach(async () => {
   signedIn.user = await createTestUser();
@@ -36,12 +63,35 @@ it("hides another user's chat", async () => {
 it("streams a reply, saves both messages and names the chat", async () => {
   const userId = signedIn.user!.id;
   const chatId = await createChat(userId);
-
-  const response = await send(chatId, "hello agent");
-  expect(response.status).toBe(200);
-  expect(await response.text()).toContain("agent"); // read to the end, so saving finishes
+  await readChunks(await send(chatId, "hello agent"));
 
   const history = await loadHistory(userId, chatId);
   expect(history.map((m) => m.role)).toEqual(["user", "assistant"]);
   expect((await listChats(userId))[0]?.title).toBe("hello agent");
+});
+
+it("publishes only after approval", async () => {
+  const { chatId, pageId, approvalId } = await waitingForApproval();
+  expect(await publicStatus(pageId)).toBe(404);
+
+  await readChunks(await approve(chatId, approvalId));
+  expect(await publicStatus(pageId)).toBe(200);
+
+  // The same answer cannot be used twice.
+  expect((await approve(chatId, approvalId)).status).toBe(409);
+});
+
+it("does not publish when the user declines", async () => {
+  const { chatId, pageId, approvalId } = await waitingForApproval();
+  await readChunks(await approve(chatId, approvalId, false));
+  expect(await publicStatus(pageId)).toBe(404);
+});
+
+it("refuses an approval sent by another user", async () => {
+  const { pageId, approvalId } = await waitingForApproval();
+
+  signedIn.user = await createTestUser();
+  const theirChat = await createChat(signedIn.user.id);
+  expect((await approve(theirChat, approvalId)).status).toBe(409);
+  expect(await publicStatus(pageId)).toBe(404);
 });
