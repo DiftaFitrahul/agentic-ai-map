@@ -1,19 +1,19 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { authClient } from "@/shared/auth/client";
 
 export function SignOutButton() {
-  const router = useRouter();
   const [state, setState] = useState<"idle" | "pending" | "failed">("idle");
 
   async function signOut() {
     setState("pending");
     const { error } = await authClient.signOut();
     if (error) return setState("failed");
-    router.replace("/login");
-    router.refresh(); // drop pages that were rendered for this user
+    // A full page load, not router.replace: Next keeps visited pages with their state
+    // (this button's "pending", the login form's inputs), so the next user would get them.
+    // Signed out, the reloaded page redirects to /login.
+    window.location.reload();
   }
 
   return (

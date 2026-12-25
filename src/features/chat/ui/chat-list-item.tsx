@@ -1,6 +1,5 @@
 import Link from "next/link";
-import { deleteChatAction } from "../server/chat.action";
-import { DeleteChatButton } from "./component/delete-chat-button";
+import { DeleteChatButton } from "./delete-chat-button";
 
 // Native popover: opens on click, closes on outside click or Esc, no client JS.
 export function ChatListItem({ chat }: { chat: { id: string; title: string } }) {

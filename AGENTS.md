@@ -24,6 +24,20 @@ A chat agent that builds web pages. Next.js, Mastra, Postgres.
 - Actions that publish, delete, send or pay need `requireApproval: true`.
 - A bug fix starts with a failing test.
 
+## Tests
+
+Every change that adds or changes behaviour ships with its tests, in the same change. Write them
+without being asked. Pick the cheapest test that would catch the bug:
+
+- Unit (Vitest, `*.test.ts` next to the code): pure logic such as parsing, mapping and decisions.
+  Move logic out of components and hooks into plain functions so it can be tested this way.
+- Integration (Vitest with the test database): repos, server actions and route handlers. Every
+  query on user data gets a test that another user cannot read, change or delete it.
+- Browser (`npm run test:e2e`): only the few flows that must never break, such as sign in, send
+  a message and delete a chat. Specs live in `e2e/`; each test signs up its own user.
+- A test must fail when the code it guards is removed. Check this once before calling it done.
+- Tests never call a real AI model. Use `MODEL_CHAT=fake`.
+
 ## Never
 
 - Use `any`, or silence a lint rule to make a check pass.

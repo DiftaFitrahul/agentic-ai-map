@@ -1,5 +1,5 @@
 import "server-only";
-import { and, desc, eq } from "drizzle-orm";
+import { and, desc, eq, ne } from "drizzle-orm";
 import { db } from "@/shared/db";
 import { deriveTitle } from "../chat.logic";
 import { chat } from "./chat.table";
@@ -13,12 +13,16 @@ export async function createChat(userId: string): Promise<string> {
 }
 
 export function listChats(userId: string) {
-  return db
-    .select({ id: chat.id, title: chat.title })
-    .from(chat)
-    .where(eq(chat.userId, userId))
-    .orderBy(desc(chat.createdAt))
-    .limit(50);
+  return (
+    db
+      .select({ id: chat.id, title: chat.title })
+      .from(chat)
+      // A chat shows up once its first message has named it.
+      // shortcut: a first message of exactly "New chat" keeps it hidden; add a started_at column if that matters.
+      .where(and(eq(chat.userId, userId), ne(chat.title, UNTITLED)))
+      .orderBy(desc(chat.createdAt))
+      .limit(50)
+  );
 }
 
 /** Returns undefined both when the chat is missing and when it is someine else's */

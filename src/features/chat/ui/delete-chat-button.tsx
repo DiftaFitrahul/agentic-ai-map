@@ -1,7 +1,7 @@
 "use client";
 
 import { usePathname } from "next/navigation";
-import { deleteChatAction } from "../../server/chat.action";
+import { deleteChatAction } from "../server/chat.action";
 
 export function DeleteChatButton({ chatId }: { chatId: string }) {
   const isOpen = usePathname() === `/c/${chatId}`;
