@@ -4,11 +4,12 @@ import { requireUser } from "@/shared/auth/server";
 import { SignOutButton } from "@/features/account";
 import { ChatListItem } from "@/features/chat";
 import Link from "next/link";
+import { Sidebar } from "@/shared/ui/sidebar";
 
 export default function AppLayout({ children }: LayoutProps<"/">) {
   return (
-    <div className="grid h-dvh md:grid-cols-[16rem_1fr]">
-      <nav aria-label="Chats" className="hidden overflow-y-auto border-r p-3 md:block">
+    <div className="grid h-dvh grid-rows-[auto_minmax(0,1fr)] md:grid-cols-[16rem_minmax(0,1fr)] md:grid-rows-1">
+      <Sidebar label="Chats">
         <form action={createChatAction}>
           <button className="mb-3 w-full rounded-lg border px-3 py-2">New chat</button>
         </form>
@@ -19,8 +20,8 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
           <ChatList />
         </Suspense>
         <SignOutButton />
-      </nav>
-      <main className="min-w-0">{children}</main>
+      </Sidebar>
+      <main className="min-w-0 overflow-y-auto">{children}</main>
     </div>
   );
 }

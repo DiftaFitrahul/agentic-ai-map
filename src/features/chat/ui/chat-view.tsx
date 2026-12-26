@@ -50,7 +50,7 @@ export function ChatView(props: { chatId: string; initialMessages: UIMessage[] }
   const busy = phase.kind === "thinking" || phase.kind === "streaming";
 
   return (
-    <section className="mx-auto flex h-dvh w-full max-w-2xl flex-col p-4">
+    <section className="mx-auto flex h-full w-full max-w-2xl flex-col p-4">
       <div
         ref={logRef}
         onScroll={onScroll}
