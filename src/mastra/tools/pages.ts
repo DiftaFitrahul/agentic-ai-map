@@ -6,7 +6,7 @@ import {
   publishedPageSchema,
 } from "@/features/builder";
 
-import { createPage, publishPage } from "@/features/builder/server";
+import { createPage, findOwnedPage, publishPage } from "@/features/builder/server";
 import { readUserId } from "../context";
 
 export const createPageTool = createTool({
@@ -23,6 +23,13 @@ export const publishPageTool = createTool({
   inputSchema: publishPageSchema,
   outputSchema: publishedPageSchema,
   requireApproval: true,
+  // A missing or foreign page never reaches the person: the model gets this answer instead.
+  beforeApproval: async ({ pageId }, { requestContext }) => {
+    const userId = readUserId(new Map(Object.entries(requestContext ?? {})));
+    if (!(await findOwnedPage(userId, pageId))) {
+      return { proceed: false, output: { error: "Page not found" } };
+    }
+  },
   execute: async ({ pageId }, { requestContext }) => {
     // Approval answers "should we?". This check answers "may they?".
     const published = await publishPage(readUserId(requestContext), pageId);

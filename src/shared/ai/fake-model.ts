@@ -19,8 +19,11 @@ function plan({ prompt, tools }: Options): Reply {
 
   if (last?.role == "tool") {
     const result = last.content.find((p) => p.type === "tool-result");
+    const output = JSON.stringify(result?.output ?? "");
+    const error = output.match(/"error":"([^"]+)"/)?.[1];
+    if (error) return { text: `Sorry, that didn't work: ${error}.` };
     // The page id comes back from the createPage tool. Remember it for publishing.
-    const id = JSON.stringify(result?.output ?? "").match(/page_[\w-]+/)?.[0];
+    const id = output.match(/page_[\w-]+/)?.[0];
     return { text: `Done. ${id ? `The page is ${id}.` : "Anything else?"}` };
   }
 
@@ -31,8 +34,9 @@ function plan({ prompt, tools }: Options): Reply {
 
   if (/fail/i.test(text)) throw new Error("Fake provider is down");
   if (/publish/i.test(text) && offers("publishPage")) {
-    const ids = JSON.stringify(prompt).match(/page_[\w-]+/g);
-    return { tool: "publishPage", input: { pageId: ids?.at(-1) ?? "page_none" } };
+    const pageId = JSON.stringify(prompt).match(/page_[\w-]+/g)?.at(-1);
+    if (!pageId) return { text: "Which page? Let's make one first." };
+    return { tool: "publishPage", input: { pageId } };
   }
   if (/website|page/i.test(text) && offers("createPage")) {
     return { tool: "createPage", input: { title: "Kopi Senja", html: PAGE } };

@@ -1,6 +1,6 @@
 import type { UIMessageChunk } from "ai";
 import { beforeEach, expect, it, vi } from "vitest";
-import { servePublished } from "@/features/builder/server";
+import { createPage, servePublished } from "@/features/builder/server";
 import { takeMessage } from "@/features/usage/server";
 import { env } from "@/shared/env";
 import { createTestUser } from "@/shared/testing/db";
@@ -39,6 +39,9 @@ async function waitingForApproval() {
   const { pageId } = call?.input as { pageId: string };
   return { chatId, pageId, approvalId: request!.approvalId };
 }
+
+const replyText = (chunks: UIMessageChunk[]) =>
+  chunks.map((c) => (c.type === "text-delta" ? c.delta : "")).join("");
 
 const publicStatus = async (pageId: string) => (await servePublished(pageId)).status;
 
@@ -113,4 +116,25 @@ it("refuses messages over the daily limit without saving them", async () => {
 
   expect((await send(chatId)).status).toBe(429);
   expect(await loadHistory(userId, chatId)).toEqual([]);
+});
+
+it("asks which page to publish when the chat has none", async () => {
+  const chatId = await createChat(signedIn.user!.id);
+  const chunks = await readChunks(await send(chatId, "publish it"));
+
+  expect(chunks.some((c) => c.type === "tool-input-available")).toBe(false);
+  expect(replyText(chunks)).toMatch(/which page/i);
+});
+
+it("never asks to publish a page that is missing or someone else's", async () => {
+  const owner = await createTestUser();
+  const { pageId } = await createPage(owner.id, { title: "Theirs", html: "<h1>Theirs</h1>" });
+  const chatId = await createChat(signedIn.user!.id);
+
+  for (const id of [pageId, "page_missing"]) {
+    const chunks = await readChunks(await send(chatId, `publish ${id}`));
+    expect(chunks.some((c) => c.type === "tool-approval-request")).toBe(false);
+    expect(replyText(chunks)).toMatch(/not found/i);
+  }
+  expect(await publicStatus(pageId)).toBe(404);
 });
