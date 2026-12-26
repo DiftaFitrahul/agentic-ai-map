@@ -1,26 +1,19 @@
-import { defineConfig, devices } from "@playwright/test";
+import { defineConfig } from "@playwright/test";
 
-// Not 3000: `next dev` may already run there, against the dev database.
-const port = 3100;
-const baseURL = `http://localhost:${port}`;
+const PORT = 3100;
+const url = `http://localhost:${PORT}`;
 
 export default defineConfig({
-  testDir: "./e2e",
-  fullyParallel: true, // each test signs up its own user, so tests share nothing
-  forbidOnly: !!process.env.CI,
-  retries: process.env.CI ? 2 : 0,
-  use: { baseURL, trace: "retain-on-failure" },
-  projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
+  testDir: "./tests/e2e",
+  use: { baseURL: url, trace: "retain-on-failure", channel: process.env.PW_CHANNEL },
   webServer: {
-    // A production build: Next allows only one `next dev` per project.
-    command: `npm run db:migrate && npm run build && npm run start -- --port ${port}`,
-    url: `${baseURL}/api/health`, // 503 until the database answers
-    timeout: 300_000,
-    reuseExistingServer: !process.env.CI,
+    command: `npm run build && npm run start -- -p ${PORT}`,
+    url: `${url}/api/health`,
+    timeout: 180_000,
     env: {
       DATABASE_URL:
         process.env.TEST_DATABASE_URL ?? "postgresql://app:app@localhost:5432/rexma_agentic_test",
-      BETTER_AUTH_URL: baseURL,
+      BETTER_AUTH_URL: url,
       BETTER_AUTH_SECRET: "only-for-tests-only-for-tests-only-for-tests",
       MODEL_CHAT: "fake",
     },
