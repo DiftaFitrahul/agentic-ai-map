@@ -1,4 +1,5 @@
 import "server-only";
 
-export { createPage, publishPage } from "./server/page.repo";
+export { unpublishPageAction } from "./server/page.action";
+export { createPage, listPages, publishPage, unpublishPage } from "./server/page.repo";
 export { servePreview, servePublished } from "./server/serve-page";

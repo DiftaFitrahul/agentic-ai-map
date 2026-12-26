@@ -2,7 +2,8 @@ import { expect, test } from "@playwright/test";
 import { signUp } from "./sign-up";
 
 test("back after signing in does not return to the login page", async ({ page }) => {
-  await page.goto("/"); // signed out: redirected to /login
+  await page.goto("/");
+  await page.waitForURL("**/login"); // signed out: redirected, after the page has streamed
   await signUp(page);
 
   await page.goBack();

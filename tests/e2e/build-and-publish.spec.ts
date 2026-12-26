@@ -1,11 +1,8 @@
 import { expect, test, type Page } from "@playwright/test";
+import { signUp } from "./sign-up";
 
-async function signUp(page: Page) {
-  await page.goto("/login");
-  await page.getByRole("button", { name: "I need an account" }).click();
-  await page.getByLabel("Email").fill(`${crypto.randomUUID()}@test.dev`);
-  await page.getByLabel("Password").fill("correct-horse-battery");
-  await page.getByRole("button", { name: "Create account" }).click();
+async function startChat(page: Page) {
+  await signUp(page);
   await page.getByRole("button", { name: "Start a chat" }).click();
   await page.waitForURL("**/c/*");
 }
@@ -16,7 +13,7 @@ async function say(page: Page, text: string) {
 }
 
 test("build a page, publish it, and keep it private from others", async ({ page, browser }) => {
-  await signUp(page);
+  await startChat(page);
 
   await say(page, "Make a website for my coffee shop");
   const preview = page.frameLocator("iframe");
@@ -42,7 +39,7 @@ test("build a page, publish it, and keep it private from others", async ({ page,
 });
 
 test("stop ends the reply and keeps what arrived", async ({ page }) => {
-  await signUp(page);
+  await startChat(page);
   await say(page, "slow please");
   await expect(page.getByText(/tick tick/)).toBeVisible();
   await page.getByRole("button", { name: "Stop" }).click();

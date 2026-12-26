@@ -3,6 +3,7 @@ import { createChatAction, listChats } from "@/features/chat/server";
 import { requireUser } from "@/shared/auth/server";
 import { SignOutButton } from "@/features/account";
 import { ChatListItem } from "@/features/chat";
+import Link from "next/link";
 
 export default function AppLayout({ children }: LayoutProps<"/">) {
   return (
@@ -11,6 +12,9 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
         <form action={createChatAction}>
           <button className="mb-3 w-full rounded-lg border px-3 py-2">New chat</button>
         </form>
+        <Link href="/pages" className="mb-3 block rounded px-2 py-1">
+          <span aria-hidden="true">📄</span> My pages
+        </Link>
         <Suspense fallback={<p className="text-neutral-500">Loading…</p>}>
           <ChatList />
         </Suspense>

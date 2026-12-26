@@ -34,7 +34,7 @@ without being asked. Pick the cheapest test that would catch the bug:
 - Integration (Vitest with the test database): repos, server actions and route handlers. Every
   query on user data gets a test that another user cannot read, change or delete it.
 - Browser (`npm run test:e2e`): only the few flows that must never break, such as sign in, send
-  a message and delete a chat. Specs live in `e2e/`; each test signs up its own user.
+  a message and delete a chat. Specs live in `tests/e2e/`; each test signs up its own user.
 - A test must fail when the code it guards is removed. Check this once before calling it done.
 - Tests never call a real AI model. Use `MODEL_CHAT=fake`.
 
