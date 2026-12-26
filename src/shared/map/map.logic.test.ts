@@ -1,0 +1,68 @@
+import { describe, expect, it } from "vitest";
+import { applyStep, applySteps, describeStep, EMPTY_MAP } from "./map.logic";
+import { mapStepSchema, type MapStep } from "./map.schema";
+
+const source: MapStep = {
+  kind: "source",
+  source: { id: "shops", data: { type: "FeatureCollection", features: [] } },
+};
+const layer = (label: string): MapStep => ({
+  kind: "layer",
+  layer: { id: "shops", source: "shops", type: "circle", label, paint: {}, layout: {} },
+});
+const popup: MapStep = { kind: "popup", popup: { layer: "shops", title: "name", fields: [] } };
+
+describe("applyStep", () => {
+  it("never changes the old map", () => {
+    const before = structuredClone(EMPTY_MAP);
+    applySteps(EMPTY_MAP, [source, layer("Shops"), popup]);
+    expect(EMPTY_MAP).toEqual(before);
+  });
+
+  it("replaces a layer with the same id and keeps its place", () => {
+    const other: MapStep = {
+      kind: "layer",
+      layer: { id: "roads", source: "shops", type: "line", label: "Roads", paint: {}, layout: {} },
+    };
+    const map = applySteps(EMPTY_MAP, [source, layer("Old"), other, layer("New")]);
+    expect(map.layers.map((l) => l.label)).toEqual(["New", "Roads"]);
+  });
+
+  it("removes a layer together with its popup", () => {
+    const map = applySteps(EMPTY_MAP, [
+      source,
+      layer("Shops"),
+      popup,
+      { kind: "remove-layer", layer: "shops" },
+    ]);
+    expect(map.layers).toEqual([]);
+    expect(map.popups).toEqual([]);
+    expect(map.sources).toHaveLength(1); // other layers may still use it
+  });
+
+  it("replaces the whole legend", () => {
+    const first = applyStep(EMPTY_MAP, {
+      kind: "legend",
+      legend: [{ label: "A", color: "#000000" }],
+    });
+    expect(applyStep(first, { kind: "legend", legend: [] }).legend).toEqual([]);
+  });
+});
+
+describe("mapStepSchema", () => {
+  it("refuses a latitude that is really a longitude", () => {
+    const step = { kind: "view", view: { center: { lng: -7.8, lat: 110.4 }, zoom: 10 } };
+    expect(mapStepSchema.safeParse(step).success).toBe(false);
+  });
+
+  it("refuses an id that could be a path or a prototype key", () => {
+    for (const id of ["../x", "__proto__", "", "A"]) {
+      const step = { kind: "remove-layer", layer: id };
+      expect(mapStepSchema.safeParse(step).success).toBe(false);
+    }
+  });
+});
+
+it("describes a step for people", () => {
+  expect(describeStep(layer("Coffee shops"))).toBe("Drawing Coffee shops");
+});

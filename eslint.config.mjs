@@ -23,5 +23,6 @@ export default defineConfig([
   restrict(["src/app/**", "src/mastra/**"], [insideFeature]),
   restrict(["src/features/**"], [insideFeature, upwards(["@/app/*", "../../*"])]),
   restrict(["src/shared/**"], [upwards(["@/app/*", "@/features/*", "@/mastra/*", "@/mastra"])]),
-  globalIgnores([".next/**", "out/**", "build/**", "next-env.d.ts", "labs/**"]),
+  restrict(["src/player/**"], [upwards(["@/app/*", "@/features/*", "@/mastra/*", "@/mastra"])]),
+  globalIgnores([".next/**", "out/**", "build/**", "next-env.d.ts", "labs/**", "public/player/**"]),
 ]);
