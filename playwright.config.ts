@@ -5,7 +5,13 @@ const url = `http://localhost:${PORT}`;
 
 export default defineConfig({
   testDir: "./tests/e2e",
-  use: { baseURL: url, trace: "retain-on-failure", channel: process.env.PW_CHANNEL },
+  use: {
+    baseURL: url,
+    trace: "retain-on-failure",
+    channel: process.env.PW_CHANNEL,
+    // Test computers have no graphics card. This lets Chrome draw maps without one.
+    launchOptions: { args: ["--enable-unsafe-swiftshader"] },
+  },
   webServer: {
     command: `npm run build && npm run start -- -p ${PORT}`,
     url: `${url}/api/health`,

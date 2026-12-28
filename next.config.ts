@@ -14,8 +14,8 @@ const nextConfig: NextConfig = {
   },
   headers: async () => [
     {
-      // Everything except AI-written pages, which set their own stricter policy.
-      source: "/((?!api/pages/|p/).*)",
+      // Everything except pages that set their own stricter policy: AI-written ones and the map.
+      source: "/((?!api/pages/|p/|player).*)",
       headers: [
         {
           key: "Content-Security-Policy",
@@ -25,6 +25,11 @@ const nextConfig: NextConfig = {
         { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
         { key: "Strict-Transport-Security", value: "max-age=31536000" },
       ],
+    },
+    {
+      // The map runs without an origin, so even our own files count as "another site" for it.
+      source: "/player/:file*",
+      headers: [{ key: "Access-Control-Allow-Origin", value: "*" }],
     },
   ],
 };
