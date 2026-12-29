@@ -52,6 +52,49 @@ const MAP_CALLS: object[] = [
   },
 ];
 
+/** A blue area. Only `layout` changes, so the null bug can be compared with the normal case. */
+const areaFill = (layout: object | null) => ({
+  steps: [
+    {
+      kind: "source",
+      source: {
+        id: "area",
+        data: {
+          type: "FeatureCollection",
+          features: [
+            {
+              type: "Feature",
+              properties: { name: "Area" },
+              geometry: {
+                type: "Polygon",
+                coordinates: [
+                  [
+                    [110.36, -7.79],
+                    [110.37, -7.79],
+                    [110.37, -7.8],
+                    [110.36, -7.79],
+                  ],
+                ],
+              },
+            },
+          ],
+        },
+      },
+    },
+    {
+      kind: "layer",
+      layer: {
+        id: "area-fill",
+        source: "area",
+        type: "fill",
+        label: "Area",
+        paint: { "fill-color": "#1677ff" },
+        layout,
+      },
+    },
+  ],
+});
+
 type Script = { when: RegExp; calls: (prompt: string) => Reply[] };
 
 const updateMap = (input: object): Call => ({ tool: "updateMap", input });
@@ -66,6 +109,9 @@ const SCRIPTS: Script[] = [
       return [first!, updateMap({ steps: [layer({ "circle-colour": "#d9480f" })] }), ...rest];
     },
   },
+  // OpenAI strict mode sends null for "not set". Mastra cleans it on the server, the browser gets it raw.
+  { when: /null layout/i, calls: () => [updateMap(areaFill(null))] },
+  { when: /empty layout/i, calls: () => [updateMap(areaFill({}))] },
   { when: /map/i, calls: () => MAP_CALLS.map(updateMap) },
   {
     when: /publish/i,

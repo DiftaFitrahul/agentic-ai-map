@@ -1,9 +1,9 @@
 import { describeStep } from "@/shared/map/map.logic";
-import { mapResultSchema, updateMapSchema } from "../maps.schema";
+import { mapResultSchema, parseMapRequest } from "../maps.schema";
 
 /** The list in the chat that sows what one updateMap call did. */
 export function MapSteps({ input, output }: { input: unknown; output: unknown }) {
-  const request = updateMapSchema.safeParse(input);
+  const request = parseMapRequest(input);
   const result = mapResultSchema.safeParse(output);
   if (!request.success || !result.success) return null;
   // The agent sees the problems and tries again. People only need to know that it goes on.

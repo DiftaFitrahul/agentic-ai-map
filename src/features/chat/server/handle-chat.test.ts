@@ -1,4 +1,4 @@
-import type { UIMessageChunk } from "ai";
+import type { UIMessage, UIMessageChunk } from "ai";
 import { beforeEach, expect, it, vi } from "vitest";
 import { createPage, servePublished } from "@/features/builder/server";
 import { takeMessage } from "@/features/usage/server";
@@ -12,6 +12,7 @@ vi.mock("@/shared/auth/server", () => ({ getUser: async () => signedIn.user }));
 import { createChat, listChats } from "./chat.repo";
 import { handleChat } from "./handle-chat";
 import { loadHistory } from "./history";
+import { mapUpdatesIn } from "../map-updates";
 
 const post = (body: object) =>
   handleChat(new Request("http://test/api/chat", { method: "POST", body: JSON.stringify(body) }));
@@ -160,4 +161,43 @@ it("shows the agent its mistake, so it can repair it", async () => {
   expect(answers[1]).toMatchObject({ ok: false });
   expect(JSON.stringify(answers[1])).toContain("circle-colour");
   expect((await loadMap(userId, chatId))?.version).toBe(3); // the mistake was never saved
+});
+
+/**
+ * OpenAI strict mode sends `null` for "not set". Mastra drops it on the server, but the browser
+ * gets the raw input. A saved change must still be played live, not only after a reload.
+ */
+it.each([
+  ["null", "add a fill with a null layout"],
+  ["{}", "add a fill with an empty layout"],
+])("plays a saved map change live when the model sends layout %s", async (_, text) => {
+  const userId = signedIn.user!.id;
+  const chatId = await createChat(userId);
+  const chunks = await readChunks(await send(chatId, text));
+  const call = chunks.find((c) => c.type === "tool-input-available");
+  const answer = chunks.find((c) => c.type === "tool-output-available");
+  expect(answer?.output).toEqual({ ok: true, version: 1 });
+
+  // What the browser holds: the raw input from the stream, next to the saved answer.
+  const live = {
+    id: "m1",
+    role: "assistant",
+    parts: [
+      {
+        type: "tool-updateMap",
+        toolCallId: answer?.toolCallId,
+        state: "output-available",
+        input: call?.input,
+        output: answer?.output,
+      },
+    ],
+  } as UIMessage;
+
+  // Live and saved agree: what the browser plays is what a reload would load.
+  const [update] = mapUpdatesIn([live]);
+  const saved = await loadMap(userId, chatId);
+  expect(update?.version).toBe(saved?.version);
+  expect(update?.steps.flatMap((s) => (s.kind === "layer" ? [s.layer] : []))).toEqual(
+    saved?.map.layers,
+  );
 });
