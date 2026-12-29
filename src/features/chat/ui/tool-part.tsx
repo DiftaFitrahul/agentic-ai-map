@@ -6,6 +6,7 @@ import {
   publishedPageSchema,
   publishPageSchema,
 } from "@/features/builder";
+import { MapSteps } from "@/features/maps";
 
 type Props = {
   part: ToolUIPart | DynamicToolUIPart;
@@ -16,6 +17,8 @@ type Props = {
 const WORKING: Record<string, string> = {
   createPage: "Building your page...",
   publishPage: "Publishing...",
+  updateMap: "Drawing the next part…",
+  readMap: "Looking at the map…",
 };
 
 export function ToolPart({ part, busy, onApproval }: Props) {
@@ -33,6 +36,7 @@ export function ToolPart({ part, busy, onApproval }: Props) {
       );
     }
     case "output-available": {
+      if (name === "updateMap") return <MapSteps input={part.input} output={part.output} />;
       const created = createdPageSchema.safeParse(part.output);
       if (created.success) return <PageCard {...created.data} />;
       const published = publishedPageSchema.safeParse(part.output);

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { applyStep, applySteps, describeStep, EMPTY_MAP } from "./map.logic";
+import { applyStep, applySteps, describeStep, EMPTY_MAP, outlineMap } from "./map.logic";
 import { mapStepSchema, type MapStep } from "./map.schema";
 
 const source: MapStep = {
@@ -65,4 +65,21 @@ describe("mapStepSchema", () => {
 
 it("describes a step for people", () => {
   expect(describeStep(layer("Coffee shops"))).toBe("Drawing Coffee shops");
+});
+it("outlines a map without its data", () => {
+  const data = {
+    type: "FeatureCollection" as const,
+    features: [
+      {
+        type: "Feature" as const,
+        properties: { name: "Secret place" },
+        geometry: { type: "Point" as const, coordinates: [110, -7] },
+      },
+    ],
+  };
+  const outline = outlineMap(
+    applyStep(EMPTY_MAP, { kind: "source", source: { id: "shops", data } }),
+  );
+  expect(outline.sources).toEqual([{ id: "shops", features: 1, properties: ["name"] }]);
+  expect(JSON.stringify(outline)).not.toContain("Secret place");
 });

@@ -4,6 +4,7 @@ import { createPage, servePublished } from "@/features/builder/server";
 import { takeMessage } from "@/features/usage/server";
 import { env } from "@/shared/env";
 import { createTestUser } from "@/shared/testing/db";
+import { loadMap } from "@/features/maps/server";
 
 const signedIn = vi.hoisted(() => ({ user: null as { id: string } | null }));
 vi.mock("@/shared/auth/server", () => ({ getUser: async () => signedIn.user }));
@@ -137,4 +138,26 @@ it("never asks to publish a page that is missing or someone else's", async () =>
     expect(replyText(chunks)).toMatch(/not found/i);
   }
   expect(await publicStatus(pageId)).toBe(404);
+});
+
+it("builds a map in small versions", async () => {
+  const userId = signedIn.user!.id;
+  const chatId = await createChat(userId);
+  await readChunks(await send(chatId, "make a map of coffee shops"));
+
+  const saved = await loadMap(userId, chatId);
+  expect(saved).toMatchObject({ version: 3, latest: 3 });
+  expect(saved?.map.layers.map((l) => l.label)).toEqual(["Coffee shops"]);
+});
+
+it("shows the agent its mistake, so it can repair it", async () => {
+  const userId = signedIn.user!.id;
+  const chatId = await createChat(userId);
+  const chunks = await readChunks(await send(chatId, "make a broken map"));
+
+  const answers = chunks.filter((c) => c.type === "tool-output-available").map((c) => c.output);
+  expect(answers).toHaveLength(4);
+  expect(answers[1]).toMatchObject({ ok: false });
+  expect(JSON.stringify(answers[1])).toContain("circle-colour");
+  expect((await loadMap(userId, chatId))?.version).toBe(3); // the mistake was never saved
 });

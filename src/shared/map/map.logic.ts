@@ -69,3 +69,15 @@ export function describeStep(step: MapStep): string {
       return step satisfies never;
   }
 }
+
+/** The map without its data: enough for the agent to change it, and cheap to read. */
+export function outlineMap({ sources, ...rest }: MapSpec) {
+  return {
+    ...rest,
+    sources: sources.map(({ id, data }) => ({
+      id,
+      features: data.features.length,
+      properties: Object.keys(data.features[0]?.properties ?? {}),
+    })),
+  };
+}

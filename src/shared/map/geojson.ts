@@ -35,3 +35,19 @@ export function boundsOf(data: FeatureCollection): Bounds | undefined {
   }
   return bounds;
 }
+/** Explains the first position that cannot be on a map, or returns undefined. */
+export function findBadPosition(data: FeatureCollection): string | undefined {
+  for (const [index, feature] of data.features.entries()) {
+    let count = 0;
+    let bad: string | undefined;
+    eachPosition(feature.geometry, ([lng, lat]) => {
+      count++;
+      if (typeof lng !== "number" || typeof lat !== "number") bad ??= "needs two numbers";
+      else if (Math.abs(lat) > 90 && Math.abs(lng) <= 90)
+        bad ??= "has latitude first. Use [lng, lat]";
+      else if (Math.abs(lng) > 180 || Math.abs(lat) > 90) bad ??= "is not in degrees";
+    });
+    if (count === 0) return `feature ${index + 1} has no position.`;
+    if (bad) return `a position in feature ${index + 1} ${bad}.`;
+  }
+}

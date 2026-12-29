@@ -39,9 +39,9 @@ export async function handleChat(req: Request): Promise<Response> {
     params: {
       ...toAgentInput(request),
       memory: { thread: chatId, resource: user.id },
-      requestContext: createAgentContext({ userId: user.id }),
+      requestContext: createAgentContext({ userId: user.id, chatId }),
       abortSignal: req.signal, // the browser's stop button ends up here,
-      maxSteps: 8,
+      maxSteps: 20, // a map takes more small steps than a page
     },
     onError: (error) => {
       console.error(JSON.stringify({ event: "chat_failed", chatId, error: String(error) }));

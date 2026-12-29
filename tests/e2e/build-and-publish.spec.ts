@@ -1,19 +1,8 @@
-import { expect, test, type Page } from "@playwright/test";
-import { signUp } from "./sign-up";
-
-async function startChat(page: Page) {
-  await signUp(page);
-  await page.getByRole("button", { name: "Start a chat" }).click();
-  await page.waitForURL("**/c/*");
-}
-
-async function say(page: Page, text: string) {
-  await page.getByRole("textbox", { name: "Message" }).fill(text);
-  await page.getByRole("button", { name: "Send" }).click();
-}
+import { expect, test } from "@playwright/test";
+import { say, signUp } from "./helpers";
 
 test("build a page, publish it, and keep it private from others", async ({ page, browser }) => {
-  await startChat(page);
+  await signUp(page);
 
   await say(page, "Make a website for my coffee shop");
   const preview = page.frameLocator("iframe");
@@ -39,7 +28,7 @@ test("build a page, publish it, and keep it private from others", async ({ page,
 });
 
 test("stop ends the reply and keeps what arrived", async ({ page }) => {
-  await startChat(page);
+  await signUp(page);
   await say(page, "slow please");
   await expect(page.getByText(/tick tick/)).toBeVisible();
   await page.getByRole("button", { name: "Stop" }).click();

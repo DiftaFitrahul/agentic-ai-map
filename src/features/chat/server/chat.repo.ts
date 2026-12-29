@@ -2,7 +2,7 @@ import "server-only";
 import { and, desc, eq, ne } from "drizzle-orm";
 import { db } from "@/shared/db";
 import { deriveTitle } from "../chat.logic";
-import { chat } from "./chat.table";
+import { chat } from "@/shared/db/chat.table";
 
 const UNTITLED = deriveTitle("");
 

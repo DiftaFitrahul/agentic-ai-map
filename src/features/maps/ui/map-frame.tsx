@@ -5,7 +5,7 @@ type Props = { frameRef: RefObject<HTMLIFrameElement | null>; status: PlayerStat
 /** The iframe itself. `src` is missing on purpose: useMapPlayer sets it when it is listening. */
 export function MapFrame({ frameRef, status }: Props) {
   return (
-    <div className="relative h-full min-h-72 w-full" data-status={status}>
+    <div className="relative h-full w-full" data-status={status}>
       <iframe
         ref={frameRef}
         title="Map"

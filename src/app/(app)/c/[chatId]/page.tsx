@@ -1,7 +1,8 @@
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { ChatView } from "@/features/chat";
-import { findOwnedChat, loadHistory } from "@/features/chat/server";
+import { loadHistory } from "@/features/chat/server";
+import { loadMap } from "@/features/maps/server";
 import { requireUser } from "@/shared/auth/server";
 
 export default function Page({ params }: PageProps<"/c/[chatId]">) {
@@ -16,6 +17,13 @@ export default function Page({ params }: PageProps<"/c/[chatId]">) {
 
 async function Chat({ chatId }: { chatId: string }) {
   const user = await requireUser();
-  if (!(await findOwnedChat(user.id, chatId))) notFound();
-  return <ChatView chatId={chatId} initialMessages={await loadHistory(user.id, chatId)} />;
+  const map = await loadMap(user.id, chatId); // undefined when the chat is not theirs
+  if (!map) notFound();
+  return (
+    <ChatView
+      chatId={chatId}
+      initialMessages={await loadHistory(user.id, chatId)}
+      initialMap={map}
+    />
+  );
 }

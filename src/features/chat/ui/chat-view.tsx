@@ -1,20 +1,23 @@
 "use client";
 
 import { useChat } from "@ai-sdk/react";
-import { useRouter } from "next/navigation";
 import {
   DefaultChatTransport,
   isToolUIPart,
   lastAssistantMessageIsCompleteWithApprovalResponses,
   type UIMessage,
 } from "ai";
-import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { useMemo, useState } from "react";
+import { MapPanel } from "@/features/maps";
+import type { MapSpec } from "@/shared/map/map.schema";
 import { toPhase } from "../chat.logic";
 import { messageTextSchema, type ChatRequest } from "../chat.schema";
+import { mapUpdatesIn } from "../map-updates";
 import { ToolPart } from "./tool-part";
 import { useStickToBottom } from "./use-stick-to-bottom";
 
-/** Send only what is new. The server never trusts history from the browser. */
+/** Sends only what is new. The server never trusts history from the browser. */
 function toRequest(chatId: string, messages: UIMessage[]): ChatRequest {
   const last = messages.at(-1);
   const messageId = last?.id ?? "";
@@ -35,7 +38,13 @@ const transport = new DefaultChatTransport({
   prepareSendMessagesRequest: ({ id, messages }) => ({ body: toRequest(id, messages) }),
 });
 
-export function ChatView(props: { chatId: string; initialMessages: UIMessage[] }) {
+type Props = {
+  chatId: string;
+  initialMessages: UIMessage[];
+  initialMap: { map: MapSpec; version: number; latest: number };
+};
+
+export function ChatView(props: Props) {
   const router = useRouter();
   const { messages, sendMessage, addToolApprovalResponse, status, error, stop, regenerate } =
     useChat({
@@ -49,35 +58,54 @@ export function ChatView(props: { chatId: string; initialMessages: UIMessage[] }
   const phase = toPhase(status, error);
   const busy = phase.kind === "thinking" || phase.kind === "streaming";
 
+  // Searching all messages is work, so only do it again when the messages change.
+  const updates = useMemo(() => mapUpdatesIn(messages), [messages]);
+  const hasMap = props.initialMap.latest > 0 || updates.length > 0;
+
   return (
-    <section className="mx-auto flex h-full w-full max-w-2xl flex-col p-4">
-      <div
-        ref={logRef}
-        onScroll={onScroll}
-        role="log"
-        aria-label="Messages"
-        className="flex-1 space-y-4 overflow-y-auto"
+    // On a phone the map is above the chat. From `md` on, it takes the space on the right.
+    <div className="flex h-dvh flex-col-reverse md:flex-row">
+      <section
+        className={`flex min-h-0 w-full flex-1 flex-col p-4 ${hasMap ? "md:max-w-md" : "mx-auto max-w-2xl"}`}
       >
-        {messages.map((message) => (
-          <Message
-            key={message.id}
-            message={message}
+        <div
+          ref={logRef}
+          onScroll={onScroll}
+          role="log"
+          aria-label="Messages"
+          className="flex-1 space-y-4 overflow-y-auto"
+        >
+          {messages.map((message) => (
+            <Message
+              key={message.id}
+              message={message}
+              busy={busy}
+              onApproval={(id, approved) => void addToolApprovalResponse({ id, approved })}
+            />
+          ))}
+          {phase.kind === "thinking" && <p className="text-neutral-500">Thinking…</p>}
+          {phase.kind === "failed" && (
+            <p role="alert" className="text-red-600">
+              {phase.message}{" "}
+              <button className="underline" onClick={() => regenerate()}>
+                Try again
+              </button>
+            </p>
+          )}
+        </div>
+        <Composer busy={busy} onSend={(text) => sendMessage({ text })} onStop={stop} />
+      </section>
+      {hasMap && (
+        <div className="h-1/2 border-b md:h-full md:flex-1 md:border-b-0 md:border-l">
+          <MapPanel
+            chatId={props.chatId}
+            initial={props.initialMap}
+            updates={updates}
             busy={busy}
-            onApproval={(id, approved) => void addToolApprovalResponse({ id, approved })}
           />
-        ))}
-        {phase.kind === "thinking" && <p className="text-neutral-500">Thinking…</p>}
-        {phase.kind === "failed" && (
-          <p role="alert" className="text-red-600">
-            {phase.message}{" "}
-            <button className="underline" onClick={() => regenerate()}>
-              Try again
-            </button>
-          </p>
-        )}
-      </div>
-      <Composer busy={busy} onSend={(text) => sendMessage({ text })} onStop={stop} />
-    </section>
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -128,7 +156,7 @@ function Composer(props: { busy: boolean; onSend(text: string): void; onStop(): 
       <input
         aria-label="Message"
         className="flex-1 rounded-lg border px-3 py-2"
-        placeholder="Describe the site you want…"
+        placeholder="Describe the map or page you want…"
         value={draft}
         onChange={(event) => setDraft(event.target.value)}
       />

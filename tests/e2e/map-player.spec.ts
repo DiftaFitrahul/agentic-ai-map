@@ -2,10 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { EMPTY_MAP } from "../../src/shared/map/map.logic";
 import type { ToPlayer } from "../../src/shared/map/player-messages";
 import { fakeTiles } from "./tiles";
-
-const player = (page: Page) => page.frameLocator('iframe[title="Map"]');
-const idle = (page: Page) =>
-  expect(page.locator('[data-status="idle"]')).toBeVisible({ timeout: 20_000 });
+import { mapIsIdle, player } from "./helpers";
 
 /** Gives the player an order, exactly as our own code does. */
 const tell = (page: Page, message: ToPlayer) =>
@@ -21,7 +18,7 @@ test("builds the example step by step", async ({ page }) => {
   await fakeTiles(page);
   await page.goto("/example");
   await expect(player(page).getByRole("status")).toContainText("Drawing Places");
-  await idle(page);
+  await mapIsIdle(page);
 
   await expect(player(page).getByRole("heading", { name: "A day in Yogyakarta" })).toBeVisible();
   await expect(player(page).getByRole("list", { name: "Legend" })).toContainText("Fewer");
@@ -35,7 +32,7 @@ test("builds the example step by step", async ({ page }) => {
 test("still works when the tile server is down", async ({ page }) => {
   await fakeTiles(page, "down");
   await page.goto("/example");
-  await idle(page);
+  await mapIsIdle(page);
   await player(page).locator("canvas").click();
   await expect(player(page).getByText("Malioboro")).toBeVisible();
 });
@@ -43,7 +40,7 @@ test("still works when the tile server is down", async ({ page }) => {
 test("the player cannot reach our cookies, storage or API", async ({ page }) => {
   await fakeTiles(page);
   await page.goto("/example");
-  await idle(page);
+  await mapIsIdle(page);
   const result = await inside(page, async () => {
     const attempt = async (run: () => unknown) => {
       try {
@@ -71,7 +68,7 @@ test("the player cannot reach our cookies, storage or API", async ({ page }) => 
 test("text can never become HTML", async ({ page }) => {
   await fakeTiles(page);
   await page.goto("/example");
-  await idle(page);
+  await mapIsIdle(page);
   const title = `<img src=x onerror="document.title='hacked'">`;
   await tell(page, { kind: "load", map: { ...EMPTY_MAP, heading: { title, subtitle: "" } } });
   await expect(player(page).getByRole("heading")).toHaveText(title);
@@ -81,7 +78,7 @@ test("text can never become HTML", async ({ page }) => {
 test("orders are only accepted from the page around it", async ({ page }) => {
   await fakeTiles(page);
   await page.goto("/example");
-  await idle(page);
+  await mapIsIdle(page);
   await inside(page, () => {
     window.postMessage({ kind: "play", steps: [{ kind: "heading", heading: { title: "Fake" } }] });
   });
@@ -95,7 +92,7 @@ test("a layer can be replaced, for example to change its colour", async ({ page 
   page.on("console", (message) => message.type() === "error" && errors.push(message.text()));
   await fakeTiles(page);
   await page.goto("/example");
-  await idle(page);
+  await mapIsIdle(page);
 
   await tell(page, {
     kind: "play",
