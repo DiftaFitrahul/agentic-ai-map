@@ -16,7 +16,6 @@ const broken: MapStep[] = [
       label: "A",
       paint: {},
       layout: {},
-      filter: [],
     },
   },
 ];

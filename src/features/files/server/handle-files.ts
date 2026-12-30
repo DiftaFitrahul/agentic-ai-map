@@ -1,7 +1,7 @@
 import "server-only";
 import { getUser } from "@/shared/auth/server";
 import { signUpload, storedSize, streamStored } from "@/shared/storage";
-import { FILE_KINDS, kindOf, newFileSchema } from "../files.schema";
+import { FILE_KINDS, fileInfoSchema, kindOf, newFileSchema } from "../files.schema";
 import { addFile, findOwnedFile, markFailed } from "./files.repo";
 import { dataKey, originalKey, readUpload } from "./read-upload";
 
@@ -34,7 +34,8 @@ export async function finishUpload(fileId: string): Promise<Response> {
   if (!user) return refuse(401, "Please sign in");
   const file = await findOwnedFile(user.id, fileId);
   if (!file) return refuse(404, "File not found");
-  if (file.status !== "waiting") return Response.json(file); // asked twice: same answer
+  // asked twice: same answer, and only the fields the browser may see
+  if (file.status !== "waiting") return Response.json(fileInfoSchema.parse(file));
 
   if ((await storedSize(originalKey(fileId))) !== file.bytes) {
     return Response.json(await markFailed(fileId, "The upload did not finish. Please try again."));

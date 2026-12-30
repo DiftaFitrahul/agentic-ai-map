@@ -84,6 +84,22 @@ it("hides a file from everybody else", async () => {
   expect((await finishUpload(file.id)).status).toBe(404);
 });
 
+it("refuses strangers and requests it cannot read", async () => {
+  const file = await upload("shops.csv", CSV);
+  const nonsense = new Request("http://test/api/files", { method: "POST", body: "{" });
+  expect((await startUpload(nonsense)).status).toBe(400);
+
+  signedIn.user = null;
+  expect((await start("shops.csv", 10)).status).toBe(401);
+  expect((await finishUpload(file.id)).status).toBe(401);
+  expect((await serveData(file.id)).status).toBe(404);
+});
+
+it("gives the same answer when 'done' arrives twice", async () => {
+  const file = await upload("shops.csv", CSV);
+  expect(await (await finishUpload(file.id)).json()).toEqual(file);
+});
+
 it("keeps to 20 files per chat, even in parallel", async () => {
   const answers = await Promise.all(Array.from({ length: 25 }, () => start("a.csv", 5)));
   expect(answers.filter((r) => r.ok)).toHaveLength(20);

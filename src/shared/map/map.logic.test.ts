@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { applyStep, applySteps, describeStep, EMPTY_MAP, outlineMap } from "./map.logic";
-import { mapStepSchema, type MapStep } from "./map.schema";
+import { mapSpecSchema, mapStepSchema, type MapStep } from "./map.schema";
 
 const source: MapStep = {
   kind: "source",
@@ -78,6 +78,29 @@ describe("mapStepSchema", () => {
       expect(mapStepSchema.safeParse(step).success).toBe(false);
     }
   });
+
+  it("refuses an empty or endless filter, and a null one inside a layer", () => {
+    const filter = (value: unknown) => ({ kind: "filter", layer: "shops", filter: value });
+    expect(mapStepSchema.safeParse(filter([])).success).toBe(false);
+    expect(mapStepSchema.safeParse(filter(Array(51).fill(1))).success).toBe(false);
+    const shops = { id: "shops", source: "shops", type: "circle", label: "Shops", filter: null };
+    expect(mapStepSchema.safeParse({ kind: "layer", layer: shops }).success).toBe(false);
+  });
+});
+
+it("still reads a map saved before files and filters existed", () => {
+  const savedOnDay5 = {
+    format: 1,
+    basemap: "streets",
+    view: { center: { lng: 110.36, lat: -7.79 }, zoom: 12 },
+    sources: [{ id: "shops", data: { type: "FeatureCollection", features: [] } }],
+    layers: [
+      { id: "shops", source: "shops", type: "circle", label: "Shops", paint: {}, layout: {} },
+    ],
+    popups: [],
+    legend: [],
+  };
+  expect(mapSpecSchema.safeParse(savedOnDay5).success).toBe(true);
 });
 
 it("describes a step for people", () => {
