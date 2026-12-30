@@ -1,4 +1,4 @@
-import type { MapSpec, MapStep } from "./map.schema";
+import type { MapSource, MapSpec, MapStep } from "./map.schema";
 
 export const EMPTY_MAP: MapSpec = {
   format: 1,
@@ -29,6 +29,13 @@ export function applyStep(map: MapSpec, step: MapStep): MapSpec {
       return { ...map, sources: put(map.sources, step.source, (s) => s.id) };
     case "layer":
       return { ...map, layers: put(map.layers, step.layer, (l) => l.id) };
+    case "filter":
+      return {
+        ...map,
+        layers: map.layers.map((l) =>
+          l.id === step.layer ? { ...l, filter: step.filter ?? undefined } : l,
+        ),
+      };
     case "popup":
       return { ...map, popups: put(map.popups, step.popup, (p) => p.layer) };
     case "legend":
@@ -59,6 +66,8 @@ export function describeStep(step: MapStep): string {
       return `Loading ${step.source.id}`;
     case "layer":
       return `Drawing ${step.layer.label}`;
+    case "filter":
+      return step.filter ? `Filtering ${step.layer}` : `Showing all of ${step.layer}`;
     case "popup":
       return "Adding details on click";
     case "legend":
@@ -74,10 +83,16 @@ export function describeStep(step: MapStep): string {
 export function outlineMap({ sources, ...rest }: MapSpec) {
   return {
     ...rest,
-    sources: sources.map(({ id, data }) => ({
-      id,
-      features: data.features.length,
-      properties: Object.keys(data.features[0]?.properties ?? {}),
-    })),
+    sources: sources.map((source) => {
+      if ("fileId" in source) return source;
+      const { id, data } = source;
+      const properties = Object.keys(data.features[0]?.properties ?? {});
+      return { id, features: data.features.length, properties };
+    }),
   };
+}
+
+/** The files a map needs before it can be drawn */
+export function filesOf(sources: MapSource[]): string[] {
+  return sources.flatMap((source) => ("fileId" in source ? [source.fileId] : []));
 }

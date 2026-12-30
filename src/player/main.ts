@@ -15,6 +15,7 @@ let waiting = 0;
 let batch = 0; // goues up when a new `load` makes older steps pointless
 
 async function handle(message: ToPlayer, startedIn: number) {
+  if (message.kind === "file") return view.addFile(message.fileId, message.data);
   if (message.kind === "load") return view.load(message.map);
   for (const step of message.steps) {
     if (startedIn != batch) return;

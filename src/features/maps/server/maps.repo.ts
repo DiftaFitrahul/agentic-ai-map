@@ -2,7 +2,8 @@ import "server-only";
 import { and, eq, gt, max, sql } from "drizzle-orm";
 import { db } from "@/shared/db";
 import { chat } from "@/shared/db/chat.table";
-import { applySteps, EMPTY_MAP } from "@/shared/map/map.logic";
+import { findProfiles } from "@/features/files/server";
+import { applySteps, EMPTY_MAP, filesOf } from "@/shared/map/map.logic";
 import type { MapSpec, MapStep } from "@/shared/map/map.schema";
 import type { MapResult } from "../maps.schema";
 import { checkMap } from "./check-map";
@@ -57,7 +58,8 @@ export async function saveSteps(
 
     const saved = await readVersion(tx, chatId, row.version);
     const map = applySteps(saved.map, steps);
-    const problems = checkMap(map);
+    const files = await findProfiles(userId, chatId, filesOf(map.sources));
+    const problems = checkMap(map, files);
     if (problems.length > 0) return { ok: false, problems };
 
     const number = saved.latest + 1;

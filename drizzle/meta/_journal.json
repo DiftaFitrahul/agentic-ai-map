@@ -29,6 +29,13 @@
       "when": 1798466503072,
       "tag": "0003_fair_bushwacker",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1798607910389,
+      "tag": "0004_cool_thunderball",
+      "breakpoints": true
     }
   ]
 }

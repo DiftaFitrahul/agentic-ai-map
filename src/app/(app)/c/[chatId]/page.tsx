@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { ChatView } from "@/features/chat";
 import { loadHistory } from "@/features/chat/server";
 import { loadMap } from "@/features/maps/server";
+import { listFiles } from "@/features/files/server";
 import { requireUser } from "@/shared/auth/server";
 
 export default function Page({ params }: PageProps<"/c/[chatId]">) {
@@ -24,6 +25,7 @@ async function Chat({ chatId }: { chatId: string }) {
       chatId={chatId}
       initialMessages={await loadHistory(user.id, chatId)}
       initialMap={map}
+      initialFiles={await listFiles(user.id, chatId)}
     />
   );
 }

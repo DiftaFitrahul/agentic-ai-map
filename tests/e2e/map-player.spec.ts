@@ -86,6 +86,25 @@ test("orders are only accepted from the page around it", async ({ page }) => {
   await expect(player(page).getByRole("heading")).toHaveText("A day in Yogyakarta");
 });
 
+test("a filter hides features, and null brings them back", async ({ page }) => {
+  await fakeTiles(page);
+  await page.goto("/example");
+  await mapIsIdle(page);
+  const filter = (value: unknown[] | null) =>
+    tell(page, { kind: "play", steps: [{ kind: "filter", layer: "places", filter: value }] });
+  const malioboro = player(page).getByText("Malioboro");
+
+  await filter(["<", ["get", "visitors"], 1000]);
+  await page.waitForTimeout(500);
+  await player(page).locator("canvas").click();
+  await expect(malioboro).toBeHidden();
+
+  await filter(null);
+  await page.waitForTimeout(500);
+  await player(page).locator("canvas").click();
+  await expect(malioboro).toBeVisible();
+});
+
 test("a layer can be replaced, for example to change its colour", async ({ page }) => {
   // MapLibre does not throw on a duplicate layer id: it logs an error and keeps the old layer.
   const errors: string[] = [];

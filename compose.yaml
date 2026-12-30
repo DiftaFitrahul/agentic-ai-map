@@ -11,4 +11,20 @@ services:
         retries: 15,
       }
     volumes: ["db:/var/lib/postgresql/data"]
-volumes: { db: {} }
+  storage: # speaks the same language as Amazon S3
+    image: rustfs/rustfs:1.0.3
+    environment:
+      RUSTFS_VOLUMES: /data
+      RUSTFS_ADDRESS: 0.0.0.0:9000
+      RUSTFS_CONSOLE_ENABLE: "true"
+      RUSTFS_ACCESS_KEY: rexma
+      RUSTFS_SECRET_KEY: rexma-secret
+    ports: ["9000:9000", "9001:9001"] # 9001 is a web page where you can look at the files
+    healthcheck:
+      {
+        test: ["CMD", "curl", "-f", "http://localhost:9000/health"],
+        interval: 2s,
+        retries: 15,
+      }
+    volumes: ["storage:/data"]
+volumes: { db: {}, storage: {} }

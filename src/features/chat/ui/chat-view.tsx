@@ -10,6 +10,7 @@ import {
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { MapPanel } from "@/features/maps";
+import { FileTray, type FileInfo } from "@/features/files";
 import type { MapSpec } from "@/shared/map/map.schema";
 import { toPhase } from "../chat.logic";
 import { messageTextSchema, type ChatRequest } from "../chat.schema";
@@ -41,6 +42,7 @@ const transport = new DefaultChatTransport({
 type Props = {
   chatId: string;
   initialMessages: UIMessage[];
+  initialFiles: FileInfo[];
   initialMap: { map: MapSpec; version: number; latest: number };
 };
 
@@ -93,6 +95,7 @@ export function ChatView(props: Props) {
             </p>
           )}
         </div>
+        <FileTray chatId={props.chatId} initial={props.initialFiles} />
         <Composer busy={busy} onSend={(text) => sendMessage({ text })} onStop={stop} />
       </section>
       {hasMap && (

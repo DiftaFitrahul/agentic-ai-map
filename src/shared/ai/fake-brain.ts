@@ -96,6 +96,26 @@ const areaFill = (layout: object | null) => ({
 });
 
 type Script = { when: RegExp; calls: (prompt: string) => Reply[] };
+/** A map from an uploaded file, coloured by its column "cups". */
+function fileMap(fileId: string): object[] {
+  const color = ["step", ["get", "cups"], "#ffd8a8", 100, "#d9480f"];
+  return [
+    {
+      steps: [
+        { kind: "heading", heading: { title: "My shops" } },
+        { kind: "source", source: { id: "shops", fileId } },
+        { kind: "view", view: { fit: "shops" } },
+      ],
+    },
+    {
+      steps: [
+        layer({ "circle-radius": 14, "circle-color": color }),
+        { kind: "popup", popup: { layer: "shops", title: "name", fields: ["cups"] } },
+        { kind: "legend", legend: [{ label: "100 cups or more", color: "#d9480f" }] },
+      ],
+    },
+  ];
+}
 
 const updateMap = (input: object): Call => ({ tool: "updateMap", input });
 
@@ -108,6 +128,13 @@ const SCRIPTS: Script[] = [
       const [first, ...rest] = MAP_CALLS.map(updateMap);
       return [first!, updateMap({ steps: [layer({ "circle-colour": "#d9480f" })] }), ...rest];
     },
+  },
+  {
+    when: /map.*(my|data|file)/i,
+    calls: (prompt) => [
+      { tool: "listFiles", input: {} },
+      ...fileMap(prompt.match(/file_[\w-]+/g)?.at(-1) ?? "file_none").map(updateMap),
+    ],
   },
   // OpenAI strict mode sends null for "not set". Mastra cleans it on the server, the browser gets it raw.
   { when: /null layout/i, calls: () => [updateMap(areaFill(null))] },

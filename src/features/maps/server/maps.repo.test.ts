@@ -1,6 +1,6 @@
 import { beforeEach, expect, it } from "vitest";
 import type { MapStep } from "@/shared/map/map.schema";
-import { createTestChat, createTestUser } from "@/shared/testing/db";
+import { createTestChat, createTestFile, createTestUser } from "@/shared/testing/db";
 import { loadMap, saveSteps, undoMap } from "./maps.repo";
 
 const titled = (title: string): MapStep[] => [
@@ -9,7 +9,15 @@ const titled = (title: string): MapStep[] => [
 const broken: MapStep[] = [
   {
     kind: "layer",
-    layer: { id: "a", source: "nowhere", type: "circle", label: "A", paint: {}, layout: {} },
+    layer: {
+      id: "a",
+      source: "nowhere",
+      type: "circle",
+      label: "A",
+      paint: {},
+      layout: {},
+      filter: [],
+    },
   },
 ];
 
@@ -73,6 +81,14 @@ it("continues from the version you went back to", async () => {
 
   expect(await saveSteps(userId, chatId, titled("Three"))).toEqual({ ok: true, version: 3 });
   expect((await undoMap(userId, chatId))?.map.heading?.title).toBe("One"); // not "Two"
+});
+
+it("accepts a file of this chat, and no file of another one", async () => {
+  const mine = await createTestFile(userId, chatId);
+  const elsewhere = await createTestFile(userId, await createTestChat(userId));
+  const use = (fileId: string): MapStep[] => [{ kind: "source", source: { id: "a", fileId } }];
+  expect(await saveSteps(userId, chatId, use(mine))).toMatchObject({ ok: true });
+  expect(await saveSteps(userId, chatId, use(elsewhere))).toMatchObject({ ok: false });
 });
 
 it("keeps the maps of two chats apart", async () => {

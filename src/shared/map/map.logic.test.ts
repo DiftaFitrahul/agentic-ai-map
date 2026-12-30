@@ -48,7 +48,24 @@ describe("applyStep", () => {
     expect(applyStep(first, { kind: "legend", legend: [] }).legend).toEqual([]);
   });
 });
+describe("the filter step", () => {
+  const filter = [">", ["get", "cups"], 100];
+  const filtered = applySteps(EMPTY_MAP, [
+    source,
+    layer("Shops"),
+    { kind: "filter", layer: "shops", filter },
+  ]);
 
+  it("changes only the filter of that layer", () => {
+    const [shops] = filtered.layers;
+    expect(shops).toEqual({ ...applySteps(EMPTY_MAP, [source, layer("Shops")]).layers[0], filter });
+  });
+
+  it("shows everything again with null", () => {
+    const all = applyStep(filtered, { kind: "filter", layer: "shops", filter: null });
+    expect(all.layers[0]?.filter).toBeUndefined();
+  });
+});
 describe("mapStepSchema", () => {
   it("refuses a latitude that is really a longitude", () => {
     const step = { kind: "view", view: { center: { lng: -7.8, lat: 110.4 }, zoom: 10 } };

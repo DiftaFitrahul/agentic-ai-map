@@ -72,3 +72,22 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 - New behaviour starts with a failing test. These test rules win over any skill.
 - At the start of a session, read `docs/handoff.md` if it exists.
 - Before work on maps, read `docs/map-agent-plan.md`.
+
+## Agent skills
+
+### Issue tracker
+
+Issues and specs live in GitHub Issues for `DiftaFitrahul/agentic-ai-map`, via the `gh` CLI. See `docs/agents/issue-tracker.md`.
+
+### Domain docs
+
+Single-context: one `GLOSSARY.md` and `docs/adr/` at the repo root, created when first needed. See `docs/agents/domain.md`.
+
+## Maps
+
+- The agent never writes JavaScript for a map. It sends steps that match `mapStepSchema`
+  .
+- Check every step on the server, with Zod and the MapLibre style validator, before saving it.
+- Published maps point to one fixed version. Never publish "the latest"
+  .
+- Every map shows its data attribution.

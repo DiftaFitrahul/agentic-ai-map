@@ -23,8 +23,7 @@ const FADES: Record<MapLayer["type"], string[]> = {
   symbol: ["text-opacity"],
 };
 
-/** Zod checked the outside of the GeoJSON. MapLibre ignores shapes it cannot draw. */
-const dataOf = (source: MapSource) => source.data as unknown as FeatureCollection;
+const NOTHING: FeatureCollection = { type: "FeatureCollection", features: [] };
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 export function createMapView(container: HTMLElement) {
@@ -37,7 +36,13 @@ export function createMapView(container: HTMLElement) {
   });
 
   const calm = matchMedia("(prefers-reduced-motion: reduce)");
+  const files = new Map<string, FeatureCollection>(); // the app sends these, see addFile
   let current: MapSpec = EMPTY_MAP;
+
+  function dataOf(source: MapSource): FeatureCollection {
+    if ("fileId" in source) return files.get(source.fileId) ?? NOTHING;
+    return source.data as unknown as FeatureCollection; // the server checked the inside
+  }
 
   /** A click shows the popup of the top layer that has one */
   const popup = new Popup({ maxWidth: "280px" });
@@ -66,13 +71,14 @@ export function createMapView(container: HTMLElement) {
     const above = map.getLayer(layer.id) ? layerAbove(layer.id) : undefined;
     if (map.getLayer(layer.id)) map.removeLayer(layer.id);
 
-    const { id, source, type, paint, layout } = layer;
+    const { id, source, type, paint, layout, filter } = layer;
     const hidden: Record<string, unknown> = {};
     for (const property of fade ? FADES[type] : []) {
       hidden[property] = 0;
       hidden[`${property}-transition`] = { duration: FADE_MS };
     }
     const spec = { id, source, type, layout, paint: { ...paint, ...hidden } };
+    if (filter) Object.assign(spec, { filter });
     map.addLayer(spec as unknown as LayerSpecification, above);
 
     if (!fade) return;
@@ -121,6 +127,11 @@ export function createMapView(container: HTMLElement) {
       if (map.loaded()) return;
       await Promise.race([new Promise((resolve) => map.once("idle", resolve)), sleep(5_000)]);
     },
+
+    /** The player has no cookies, so it cannot fetch files. The app does that and hands them over. */
+    addFile(fileId: string, data: FeatureCollection) {
+      files.set(fileId, data);
+    },
     async load(next: MapSpec) {
       popup.remove();
       current = next;
@@ -139,6 +150,10 @@ export function createMapView(container: HTMLElement) {
         case "layer":
           putLayer(step.layer, !calm.matches);
           return sleep(calm.matches ? 0 : FADE_MS);
+        case "filter":
+          popup.remove();
+          if (map.getLayer(step.layer)) map.setFilter(step.layer, step.filter as never);
+          return;
         case "remove-layer":
           popup.remove();
           if (map.getLayer(step.layer)) map.removeLayer(step.layer);
