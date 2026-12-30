@@ -48,7 +48,6 @@ const layer = (paint: MapLayer["paint"]): MapStep => ({
     label: "Shops",
     paint,
     layout: {},
-    filter: [],
   },
 });
 const files = new Map([

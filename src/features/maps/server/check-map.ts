@@ -22,8 +22,9 @@ function toStyle(map: MapSpec): StyleSpecification {
     sources: Object.fromEntries(
       map.sources.map((s) => [s.id, { type: "geojson", data: inlineData(s) }]),
     ),
-    layers: map.layers.map(({ id, type, source, paint, layout }) => ({
+    layers: map.layers.map(({ id, type, source, paint, layout, filter }) => ({
       ...{ id, type, source, paint, layout },
+      ...(filter && { filter }),
     })) as StyleSpecification["layers"],
   };
 }
@@ -53,11 +54,15 @@ export function checkMap(map: MapSpec, files = new Map<string, FileProfile>()): 
     }
     const used = columnsIn([layer.paint, layer.layout, layer.filter]);
     checkColumns(`Layer "${layer.id}"`, layer.source, used);
+    // MapLibre also knows an old form without "get". We would not notice its typing mistakes.
+    if (layer.filter && columnsIn(layer.filter).length === 0) {
+      problems.push(`Layer "${layer.id}": the filter reads no column. Use ["get", "name"] in it.`);
+    }
   }
 
   for (const popup of map.popups) {
-    if (layer.filter && columnsIn(layer.filter).length === 0) {
-      problems.push(`Layer "${layer.id}": the filter reads no column. Use ["get", "name"] in it.`);
+    if (!layers.has(popup.layer)) {
+      problems.push(`Popup: layer "${popup.layer}" is missing. Known: ${known(layers)}.`);
     }
     const layer = map.layers.find((l) => l.id === popup.layer);
     checkColumns(`Popup of "${popup.layer}"`, layer?.source, [popup.title, ...popup.fields]);

@@ -2,7 +2,8 @@ import { z } from "zod";
 
 /** Names the AI invents for its sources and layers. Short and safe to use as object keys. */
 export const mapIdSchema = z.string().regex(/^[a-z][a-z0-9-]{0,39}$/);
-export const filterSchema = z.array(z.unknown()).nullable();
+/** A MapLibre expression that is true or false, like [">", ["get", "cups"], 100]. */
+const filterSchema = z.array(z.unknown()).min(1).max(50);
 
 /** Named axes on purpose: people and AI models often swap [lng, lat] */
 const positionSchema = z.object({
@@ -61,7 +62,7 @@ export const layerSchema = z.object({
   type: z.enum(["circle", "line", "fill", "heatmap", "symbol"]),
   label: z.string().min(1).max(60).describe("What this layer shows, for people"),
   paint: jsonRecordSchema.default({}).describe("MapLibre paint properties"),
-  filter: filterSchema.optional(),
+  filter: filterSchema.optional().describe("Show only the features where this is true"),
   layout: jsonRecordSchema.default({}).describe("MapLibre layout properties"),
 });
 
@@ -94,7 +95,11 @@ export const mapStepSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("layer"), layer: layerSchema }),
   z.object({ kind: z.literal("popup"), popup: popupSchema }),
   z.object({ kind: z.literal("legend"), legend: legendSchema }),
-  z.object({ kind: z.literal("filter"), layer: mapIdSchema, filter: filterSchema }),
+  z.object({
+    kind: z.literal("filter"),
+    layer: mapIdSchema,
+    filter: filterSchema.nullable().describe("null shows everything again"),
+  }),
   z.object({ kind: z.literal("remove-layer"), layer: mapIdSchema }),
 ]);
 
