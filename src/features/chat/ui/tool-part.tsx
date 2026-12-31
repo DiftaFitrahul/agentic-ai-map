@@ -15,10 +15,11 @@ type Props = {
 };
 
 const WORKING: Record<string, string> = {
-  createPage: "Building your page...",
-  publishPage: "Publishing...",
+  createPage: "Building your page…",
+  publishPage: "Publishing…",
   updateMap: "Drawing the next part…",
   listFiles: "Looking at your files…",
+  readFile: "Reading the file…",
   readMap: "Looking at the map…",
 };
 

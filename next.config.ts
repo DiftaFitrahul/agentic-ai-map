@@ -14,8 +14,9 @@ const nextConfig: NextConfig = {
   },
   headers: async () => [
     {
-      // Everything except pages that set their own stricter policy: AI-written ones and the map.
-      source: "/((?!api/pages/|p/|player).*)",
+      // Everything except pages that set their own stricter policy: AI-written ones,
+      // uploaded files and the map.
+      source: "/((?!api/pages/|api/files/|p/|player).*)",
       headers: [
         {
           key: "Content-Security-Policy",

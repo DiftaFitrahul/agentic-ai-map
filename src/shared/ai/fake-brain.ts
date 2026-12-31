@@ -141,6 +141,16 @@ const SCRIPTS: Script[] = [
   { when: /empty layout/i, calls: () => [updateMap(areaFill({}))] },
   { when: /map/i, calls: () => MAP_CALLS.map(updateMap) },
   {
+    when: /read/i,
+    calls: (prompt) => {
+      const fileId = prompt.match(/file_[\w-]+/g)?.at(-1) ?? "file_none";
+      return [
+        { tool: "listFiles", input: {} },
+        { tool: "readFile", input: { fileId, question: "What is in it?" } },
+      ];
+    },
+  },
+  {
     when: /publish/i,
     calls: (prompt) => {
       const pageId = prompt.match(/page_[\w-]+/g)?.at(-1);
@@ -163,12 +173,14 @@ function readTurn(prompt: CallOptions["prompt"]) {
     message?.role === "user"
       ? message.content.map((part) => (part.type === "text" ? part.text : "")).join(" ")
       : "";
-  return { text, results: prompt.slice(start + 1).filter((m) => m.role === "tool").length };
+  const file = message?.role === "user" && message.content.find((part) => part.type === "file");
+  return { text, file, results: prompt.slice(start + 1).filter((m) => m.role === "tool").length };
 }
 
 /** Decides what the "AI" does next. */
 export function think({ prompt, tools }: CallOptions): Reply {
-  const { text, results } = readTurn(prompt);
+  const { text, file, results } = readTurn(prompt);
+  if (file) return { text: `I can see one file of the type ${file.mediaType}.` };
   if (/fail/i.test(text)) throw new Error("Fake provider is down");
   if (/slow/i.test(text)) return { text: "tick ".repeat(200) };
 

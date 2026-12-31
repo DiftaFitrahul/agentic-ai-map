@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useState } from "react";
-import type { FileInfo } from "../files.schema";
+import { ACCEPT, type FileInfo } from "../files.schema";
 import { uploadFile } from "./upload-file";
 
 /** One line per file. While it uploads we only know its name. */
@@ -37,12 +37,12 @@ export function FileTray({ chatId, initial }: { chatId: string; initial: FileInf
         htmlFor={inputId}
         className="cursor-pointer rounded-lg border px-3 py-1 focus-within:outline-2"
       >
-        Add data
+        Add files
         <input
           id={inputId}
           type="file"
           multiple
-          accept=".csv,.geojson,.json"
+          accept={ACCEPT}
           className="sr-only"
           onChange={(event) => {
             for (const file of event.target.files ?? []) void add(file);
@@ -72,7 +72,14 @@ function FileLine({ file }: { file: FileInfo }) {
       </span>
     );
   }
-  const { features = 0, skipped = 0 } = file.profile ?? {};
+  if (!file.profile) {
+    return (
+      <a className="underline" href={`/api/files/${file.id}/original`} target="_blank">
+        {file.name}
+      </a>
+    );
+  }
+  const { features, skipped } = file.profile;
   return (
     <span>
       {file.name}: {features.toLocaleString("en")} {features === 1 ? "place" : "places"}

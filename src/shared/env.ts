@@ -12,6 +12,8 @@ const schema = z.object({
   S3_SECRET_ACCESS_KEY: z.string().min(1),
   /** "fake" costs nothing, Real ones look like "openai/gpt-6-luna". */
   MODEL_CHAT: z.string().min(1).default("fake"),
+  /** Reads images and PDFs. Without it, MODEL_CHAT does this too. */
+  MODEL_VISION: z.string().min(1).optional(),
   DAILY_MESSAGE_LIMIT: z.coerce.number().int().positive().default(50),
 });
 

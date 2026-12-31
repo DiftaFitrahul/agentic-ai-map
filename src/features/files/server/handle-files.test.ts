@@ -1,11 +1,10 @@
 import { beforeEach, expect, it, vi } from "vitest";
 import { createTestChat, createTestUser } from "@/shared/testing/db";
 import { fileInfoSchema, uploadTicketSchema } from "../files.schema";
+import { finishUpload, serveData, serveOriginal, startUpload } from "./handle-files";
 
 const signedIn = vi.hoisted(() => ({ user: null as { id: string } | null }));
 vi.mock("@/shared/auth/server", () => ({ getUser: async () => signedIn.user }));
-
-import { finishUpload, serveData, startUpload } from "./handle-files";
 
 const CSV = "name,lat,lng,cups\nKopi Tugu,-7.7829,110.3671,80\nKopi Kraton,-7.8053,110.3642,120\n";
 
@@ -27,11 +26,11 @@ const ticketFor = async (name: string, bytes: number) =>
   uploadTicketSchema.parse(await (await start(name, bytes)).json());
 
 /** Does what the browser does. The storage server is a real one. */
-async function upload(name: string, text: string) {
-  const { fileId, url, contentType } = await ticketFor(name, Buffer.byteLength(text));
+async function upload(name: string, body: string | Buffer<ArrayBuffer>) {
+  const { fileId, url, contentType } = await ticketFor(name, Buffer.byteLength(body));
   const sent = await fetch(url, {
     method: "PUT",
-    body: text,
+    body,
     headers: { "content-type": contentType },
   });
   expect(sent.status).toBe(200);
@@ -58,8 +57,27 @@ it("notices positions in metres", async () => {
   expect(file.problem).toContain("not in degrees");
 });
 
+it("keeps an image as it is, and lets a browser show it safely", async () => {
+  const png = "\x89PNG…";
+  const file = await upload("Menü 1.png", Buffer.from(png, "latin1"));
+  expect(file).toMatchObject({ status: "ready", kind: "png", profile: null });
+
+  const { headers } = await serveOriginal(file.id);
+  expect(headers.get("content-type")).toBe("image/png");
+  expect(headers.get("content-disposition")).toBe("inline; filename*=UTF-8''Men%C3%BC%201.png");
+  expect(headers.get("content-security-policy")).toContain("sandbox");
+  expect((await serveData(file.id)).status).toBe(404); // it is not map data
+});
+
+it("notices a web page that is dressed up as a photo", async () => {
+  const file = await upload("photo.png", "<script>alert(1)</script>");
+  expect(file).toMatchObject({ status: "failed", problem: "This is not a real PNG file." });
+  expect((await serveOriginal(file.id)).status).toBe(404);
+});
+
 it("refuses other types, big files and other people's chats", async () => {
   expect((await start("virus.exe", 10)).status).toBe(415);
+  expect((await start("drawing.svg", 10)).status).toBe(415);
   expect((await start("big.csv", 11 * 1024 * 1024)).status).toBe(413);
   const theirs = await createTestChat((await createTestUser()).id);
   expect((await start("shops.csv", 10, theirs)).status).toBe(404);
@@ -81,6 +99,7 @@ it("hides a file from everybody else", async () => {
   const file = await upload("shops.csv", CSV);
   signedIn.user = await createTestUser();
   expect((await serveData(file.id)).status).toBe(404);
+  expect((await serveOriginal(file.id)).status).toBe(404);
   expect((await finishUpload(file.id)).status).toBe(404);
 });
 

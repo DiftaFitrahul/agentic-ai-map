@@ -55,7 +55,7 @@ export function listFiles(userId: string, chatId: string): Promise<FileInfo[]> {
     .where(and(eq(file.chatId, chatId), eq(file.userId, userId), ne(file.status, "waiting")))
     .orderBy(asc(file.createdAt));
 }
-export async function markReady(fileId: string, profile: FileProfile): Promise<FileInfo> {
+export async function markReady(fileId: string, profile: FileProfile | null): Promise<FileInfo> {
   return update(fileId, { status: "ready", profile, problem: null });
 }
 

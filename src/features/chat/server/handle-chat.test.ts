@@ -3,6 +3,7 @@ import { beforeEach, expect, it, vi } from "vitest";
 import { createPage, servePublished } from "@/features/builder/server";
 import { takeMessage } from "@/features/usage/server";
 import { env } from "@/shared/env";
+import { finishUpload, startUpload } from "@/features/files/server";
 import { createTestUser } from "@/shared/testing/db";
 import { loadMap } from "@/features/maps/server";
 
@@ -161,6 +162,26 @@ it("shows the agent its mistake, so it can repair it", async () => {
   expect(answers[1]).toMatchObject({ ok: false });
   expect(JSON.stringify(answers[1])).toContain("circle-colour");
   expect((await loadMap(userId, chatId))?.version).toBe(3); // the mistake was never saved
+});
+
+it("gives an image to the reader, and only from this chat", async () => {
+  const chatId = await createChat(signedIn.user!.id);
+  const body = Buffer.from("\x89PNG…", "latin1");
+  const order = { chatId, name: "menu.png", bytes: body.length };
+  const started = await startUpload(
+    new Request("http://test/api/files", { method: "POST", body: JSON.stringify(order) }),
+  );
+  const { fileId, url, contentType } = await started.json();
+  await fetch(url, { method: "PUT", body, headers: { "content-type": contentType } });
+  await finishUpload(fileId);
+
+  const chunks = await readChunks(await send(chatId, "read the menu"));
+  const [, read] = chunks.filter((c) => c.type === "tool-output-available").map((c) => c.output);
+  expect(read).toEqual({ answer: "I can see one file of the type image/png." });
+
+  const otherChat = await createChat(signedIn.user!.id);
+  const elsewhere = await readChunks(await send(otherChat, `read ${fileId}`));
+  expect(JSON.stringify(elsewhere)).toContain("no image or PDF with this id in this chat");
 });
 
 /**

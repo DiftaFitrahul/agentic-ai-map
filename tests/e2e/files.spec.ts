@@ -16,7 +16,7 @@ const csv = (name: string, text: string) => ({
 test("a CSV becomes a map, and the map is still there after a reload", async ({ page }) => {
   await fakeTiles(page);
   await signUp(page);
-  await page.getByLabel("Add data").setInputFiles(csv("shops.csv", CSV));
+  await page.getByLabel("Add files").setInputFiles(csv("shops.csv", CSV));
   const files = page.getByRole("list", { name: "Files" });
   await expect(files).toContainText("shops.csv: 2 places, 1 without a position");
 
@@ -47,8 +47,21 @@ test("a CSV becomes a map, and the map is still there after a reload", async ({ 
 
 test("a file that cannot be used says why", async ({ page }) => {
   await signUp(page);
-  await page.getByLabel("Add data").setInputFiles(csv("people.csv", "name,city\nBudi,Sleman\n"));
+  await page.getByLabel("Add files").setInputFiles(csv("people.csv", "name,city\nBudi,Sleman\n"));
   await expect(page.getByRole("list", { name: "Files" }).getByRole("alert")).toContainText(
     'Name two columns "latitude" and "longitude"',
   );
+});
+
+test("the agent reads an image, and the image opens in a tab of its own", async ({ page }) => {
+  await signUp(page);
+  await page.getByLabel("Add files").setInputFiles("tests/e2e/menu.png");
+  const link = page.getByRole("link", { name: "menu.png" });
+
+  const opened = page.waitForEvent("popup");
+  await link.click();
+  await expect((await opened).locator("img")).toBeVisible(); // Chrome shows an image in an <img>
+
+  await say(page, "Read the menu");
+  await expect(page.getByText("Done. Anything else?")).toBeVisible();
 });

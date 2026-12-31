@@ -2,7 +2,10 @@ import { z } from "zod";
 
 const MB = 1024 * 1024;
 
-/** Everything we accept. The server picks the content type; browsers often guess it wrong. */
+/**
+ * Everything we accept. The server picks the content type; browsers often guess it wrong.
+ * There is no SVG: it looks like an image, but it can contain scripts.
+ */
 export const FILE_KINDS = {
   csv: { endings: [".csv"], contentType: "text/csv", maxBytes: 10 * MB },
   geojson: {
@@ -10,10 +13,22 @@ export const FILE_KINDS = {
     contentType: "application/geo+json",
     maxBytes: 10 * MB,
   },
+  png: { endings: [".png"], contentType: "image/png", maxBytes: 5 * MB },
+  jpeg: { endings: [".jpg", ".jpeg"], contentType: "image/jpeg", maxBytes: 5 * MB },
+  webp: { endings: [".webp"], contentType: "image/webp", maxBytes: 5 * MB },
+  pdf: { endings: [".pdf"], contentType: "application/pdf", maxBytes: 10 * MB },
 } as const;
 
 export type FileKind = keyof typeof FILE_KINDS;
 export const fileKindSchema = z.enum(Object.keys(FILE_KINDS) as [FileKind, ...FileKind[]]);
+/** For <input accept="…">. It helps people choose. It protects nothing.*/
+export const ACCEPT = Object.values(FILE_KINDS)
+  .flatMap((kind) => kind.endings)
+  .join(",");
+
+/** These become map data. All others are read by the AI. */
+export type MapKind = "csv" | "geojson";
+export const isMapKind = (kind: FileKind): kind is MapKind => kind === "csv" || kind === "geojson";
 
 export function kindOf(name: string): FileKind | undefined {
   const lower = name.toLowerCase();
@@ -69,7 +84,7 @@ export const fileInfoSchema = z.object({
   kind: fileKindSchema,
   status: z.enum(["waiting", "ready", "failed"]),
   problem: z.string().nullable(),
-  profile: profileSchema.nullable(),
+  profile: profileSchema.nullable().describe("Only CSV and GeoJSON files have one"),
 });
 
 export type FileInfo = z.infer<typeof fileInfoSchema>;
