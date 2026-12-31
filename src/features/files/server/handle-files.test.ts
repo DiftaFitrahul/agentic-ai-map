@@ -1,7 +1,7 @@
 import { beforeEach, expect, it, vi } from "vitest";
 import { createTestChat, createTestUser } from "@/shared/testing/db";
 import { fileInfoSchema, uploadTicketSchema } from "../files.schema";
-import { finishUpload, serveData, serveOriginal, startUpload } from "./handle-files";
+import { finishUpload, openFile, serveData, serveOriginal, startUpload } from "./handle-files";
 
 const signedIn = vi.hoisted(() => ({ user: null as { id: string } | null }));
 vi.mock("@/shared/auth/server", () => ({ getUser: async () => signedIn.user }));
@@ -66,7 +66,28 @@ it("keeps an image as it is, and lets a browser show it safely", async () => {
   expect(headers.get("content-type")).toBe("image/png");
   expect(headers.get("content-disposition")).toBe("inline; filename*=UTF-8''Men%C3%BC%201.png");
   expect(headers.get("content-security-policy")).toContain("sandbox");
+  expect(headers.get("x-content-type-options")).toBe("nosniff");
   expect((await serveData(file.id)).status).toBe(404); // it is not map data
+});
+
+it("hands a PDF over as a download, never as a page", async () => {
+  const file = await upload("menu.pdf", "%PDF-1.7\n…");
+  const { headers } = await serveOriginal(file.id);
+  expect(headers.get("content-type")).toBe("application/pdf");
+  expect(headers.get("content-disposition")).toMatch(/^attachment;/);
+});
+
+it("opens for the agent only an image or PDF of this chat and this user", async () => {
+  const userId = signedIn.user!.id;
+  const png = await upload("menu.png", Buffer.from("\x89PNG…", "latin1"));
+  const csv = await upload("shops.csv", CSV);
+  const fake = await upload("photo.png", "<script>alert(1)</script>");
+
+  expect(await openFile(userId, chatId, png.id)).toMatchObject({ contentType: "image/png" });
+  expect(await openFile(userId, chatId, csv.id)).toBeUndefined(); // map data goes to the map
+  expect(await openFile(userId, chatId, fake.id)).toBeUndefined(); // failed
+  expect(await openFile(userId, await createTestChat(userId), png.id)).toBeUndefined();
+  expect(await openFile((await createTestUser()).id, chatId, png.id)).toBeUndefined();
 });
 
 it("notices a web page that is dressed up as a photo", async () => {

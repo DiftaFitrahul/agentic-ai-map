@@ -1,7 +1,7 @@
 import "server-only";
 import { getUser } from "@/shared/auth/server";
 import { readStored, signUpload, storedSize, streamStored } from "@/shared/storage";
-import { FILE_KINDS, isMapKind, kindOf, newFileSchema } from "../files.schema";
+import { FILE_KINDS, fileInfoSchema, isMapKind, kindOf, newFileSchema } from "../files.schema";
 import { addFile, findOwnedFile, markFailed } from "./files.repo";
 import { dataKey, originalKey, readUpload } from "./read-upload";
 
@@ -33,7 +33,7 @@ export async function finishUpload(fileId: string): Promise<Response> {
   const user = await getUser();
   if (!user) return refuse(401, "Please sign in");
   const file = await findOwnedFile(user.id, fileId);
-  if (file?.status !== "ready" || !isMapKind(file?.kind)) return refuse(404, "File not found");
+  if (!file) return refuse(404, "File not found");
   // asked twice: same answer, and only the fields the browser may see
   if (file.status !== "waiting") return Response.json(fileInfoSchema.parse(file));
 
@@ -48,7 +48,7 @@ export async function finishUpload(fileId: string): Promise<Response> {
 export async function serveData(fileId: string): Promise<Response> {
   const user = await getUser();
   const file = user && (await findOwnedFile(user.id, fileId));
-  if (file?.status !== "ready") return refuse(404, "File not found");
+  if (file?.status !== "ready" || !isMapKind(file.kind)) return refuse(404, "File not found");
   return new Response(await streamStored(dataKey(fileId)), {
     headers: {
       "content-type": "application/json",
